@@ -1,0 +1,326 @@
+import { useEffect, useState } from "react";
+import { CheckCircle2, CreditCard, Lock, Receipt } from "lucide-react";
+
+import { ReceiptModal } from "../shared/ReceiptModal";
+import { ApiError, apiRequest } from "../shared/api";
+import type {
+  CreatePaymentOrderResponse,
+  PaginatedResponse,
+  PaymentConfirmResponse,
+  PaymentOut,
+  ReceiptDetailOut,
+  RentLedgerOut,
+} from "../shared/types";
+import { StatusBadge, ToastBanner, formatDate, formatINR } from "../shared/ui";
+
+interface RazorpayHandlerResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+    };
+  }
+}
+
+export function StudentPaymentsPage() {
+  const [ledgers, setLedgers] = useState<RentLedgerOut[]>([]);
+  const [payments, setPayments] = useState<PaymentOut[]>([]);
+  const [payAmounts, setPayAmounts] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptDetailOut | null>(null);
+
+  async function loadBilling() {
+    setLoading(true);
+    try {
+      const [ledRes, payRes] = await Promise.all([
+        apiRequest<PaginatedResponse<RentLedgerOut>>("/api/rent-ledger?limit=50"),
+        apiRequest<PaginatedResponse<PaymentOut>>("/api/payments?limit=50"),
+      ]);
+      setLedgers(ledRes.items);
+      setPayments(payRes.items);
+      const defaults: Record<string, string> = {};
+      for (const item of ledRes.items) {
+        defaults[item.id] = String(item.balance_due);
+      }
+      setPayAmounts(defaults);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load rent & payments");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadBilling();
+  }, []);
+
+  async function openReceipt(paymentId: string) {
+    try {
+      const rec = await apiRequest<ReceiptDetailOut>(`/api/payments/${paymentId}/receipt`);
+      setActiveReceipt(rec);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to load receipt");
+    }
+  }
+
+  async function handlePayOnline(item: RentLedgerOut) {
+    const rawAmount = Number(payAmounts[item.id] ?? item.balance_due);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > Number(item.balance_due)) {
+      setError(`Enter a valid amount between ₹1 and ${formatINR(item.balance_due)}`);
+      return;
+    }
+
+    setBusyId(item.id);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const idempotencyKey = `web_${item.id.slice(0, 8)}_${Date.now()}`;
+      const order = await apiRequest<CreatePaymentOrderResponse>("/api/payments/orders", {
+        method: "POST",
+        body: {
+          ledger_entry_id: item.id,
+          amount: rawAmount,
+          gateway: "razorpay",
+          idempotency_key: idempotencyKey,
+        },
+      });
+
+      if (!window.Razorpay) {
+        setError(
+          "Razorpay Checkout script is unavailable right now. Please check network connectivity and retry."
+        );
+        setBusyId(null);
+        return;
+      }
+
+      // Initialize Razorpay Checkout without exposing or rendering any keys in UI
+      const rzp = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount_paise,
+        currency: order.currency,
+        name: "PGPilot AI",
+        description: `${item.property_name ?? "PG"} — ${item.charge_type.replace(/_/g, " ")}`,
+        order_id: order.gateway_order_id,
+        prefill: order.prefill,
+        theme: { color: "#C85A32" },
+        handler: async (response: RazorpayHandlerResponse) => {
+          try {
+            const verified = await apiRequest<PaymentConfirmResponse>("/api/payments/verify", {
+              method: "POST",
+              body: {
+                payment_order_id: order.payment_order_id,
+                gateway: "razorpay",
+                gateway_order_id: response.razorpay_order_id,
+                gateway_payment_id: response.razorpay_payment_id,
+                gateway_signature: response.razorpay_signature,
+              },
+            });
+            setSuccess(
+              `Payment verified! Receipt ${verified.receipt.receipt_number} issued.`
+            );
+            await loadBilling();
+          } catch (verifyErr) {
+            setError(
+              verifyErr instanceof ApiError
+                ? verifyErr.message
+                : "Payment signature verification failed"
+            );
+          } finally {
+            setBusyId(null);
+          }
+        },
+        modal: {
+          ondismiss: () => setBusyId(null),
+        },
+      });
+      rzp.open();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not initialize payment order");
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
+            Billing & Receipts
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-[#171A18]">Rent Ledger & Payments</h1>
+        </div>
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BBE0CD] bg-[#E7F4ED] px-3 py-1 text-xs font-semibold text-[#156243]">
+          <Lock className="h-3.5 w-3.5" />
+          <span>HMAC-Verified Checkout</span>
+        </div>
+      </div>
+
+      <ToastBanner message={error} onDismiss={() => setError(null)} />
+      <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
+
+      {loading ? (
+        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#6B7069]">
+          Loading your rent ledger...
+        </div>
+      ) : (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#525852]">
+              Invoices & Dues
+            </h2>
+            {ledgers.length === 0 ? (
+              <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-6 text-sm text-[#6B7069]">
+                No rent or deposit invoices found yet.
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {ledgers.map((item) => {
+                  const payable = item.status !== "paid" && item.status !== "waived";
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-col justify-between rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-base font-bold capitalize text-[#171A18]">
+                              {item.charge_type.replace(/_/g, " ")}
+                            </p>
+                            <p className="text-xs text-[#6B7069]">
+                              {item.property_name} • Room {item.room_number} Bed {item.bed_label}
+                            </p>
+                          </div>
+                          <StatusBadge value={item.status} />
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#F6F3EC] p-3 text-xs">
+                          <div>
+                            <span className="text-[#6B7069]">Total</span>
+                            <p className="mt-0.5 font-mono font-semibold tabular-nums">
+                              {formatINR(item.amount_due)}
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[#6B7069]">Paid</span>
+                            <p className="mt-0.5 font-mono font-semibold text-[#1E7A56] tabular-nums">
+                              {formatINR(item.amount_paid)}
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-[#6B7069]">Balance</span>
+                            <p className="mt-0.5 font-mono font-bold text-[#171A18] tabular-nums">
+                              {formatINR(item.balance_due)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <p className="mt-2.5 text-xs text-[#6B7069]">
+                          Due Date: <span className="font-medium text-[#171A18]">{formatDate(item.due_date)}</span>
+                          {item.billing_month ? ` • Cycle ${formatDate(item.billing_month)}` : ""}
+                        </p>
+                      </div>
+
+                      {payable ? (
+                        <div className="mt-4 flex items-center gap-2 border-t border-[#EAE3D7] pt-4">
+                          <input
+                            type="number"
+                            min={1}
+                            max={Number(item.balance_due)}
+                            step="0.01"
+                            value={payAmounts[item.id] ?? String(item.balance_due)}
+                            onChange={(e) =>
+                              setPayAmounts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            aria-label="Payment amount in INR"
+                            className="w-32 rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-2 font-mono text-sm outline-none focus:border-[#C85A32]"
+                          />
+                          <button
+                            type="button"
+                            disabled={busyId === item.id}
+                            onClick={() => void handlePayOnline(item)}
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#C85A32] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#AE4A26] disabled:opacity-60"
+                          >
+                            <CreditCard className="h-3.5 w-3.5" />
+                            <span>{busyId === item.id ? "Opening Checkout..." : "Pay Online"}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="mt-4 flex items-center gap-1.5 border-t border-[#EAE3D7] pt-3 text-xs font-semibold text-[#156243]">
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>Settled</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-6">
+            <h2 className="text-base font-bold text-[#171A18]">Payment History & Digital Receipts</h2>
+            {payments.length === 0 ? (
+              <p className="mt-3 text-sm text-[#6B7069]">No completed payments recorded yet.</p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#E4DDD0] text-[11px] uppercase tracking-wider text-[#6B7069]">
+                      <th className="pb-2.5">Date</th>
+                      <th className="pb-2.5">Receipt</th>
+                      <th className="pb-2.5">Method</th>
+                      <th className="pb-2.5">Amount</th>
+                      <th className="pb-2.5">Status</th>
+                      <th className="pb-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFE9DE]">
+                    {payments.map((p) => (
+                      <tr key={p.id}>
+                        <td className="py-3 text-[#525852]">{formatDate(p.paid_at)}</td>
+                        <td className="py-3 font-mono text-xs font-semibold text-[#171A18]">
+                          {p.receipt_number ?? "—"}
+                        </td>
+                        <td className="py-3 uppercase text-xs text-[#525852]">
+                          {p.payment_method.replace(/_/g, " ")}
+                        </td>
+                        <td className="py-3 font-mono font-semibold text-[#171A18] tabular-nums">
+                          {formatINR(p.amount)}
+                        </td>
+                        <td className="py-3">
+                          <StatusBadge value={p.status} />
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => void openReceipt(p.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-1.5 text-xs font-semibold text-[#171A18] hover:bg-[#EAE3D7]"
+                          >
+                            <Receipt className="h-3.5 w-3.5 text-[#C85A32]" />
+                            <span>Receipt</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
+    </div>
+  );
+}

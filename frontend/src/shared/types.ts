@@ -1,0 +1,406 @@
+export type UserRole = "owner" | "student";
+
+export interface UserProfile {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AuthTokenResponse {
+  user: UserProfile;
+  access_token: string;
+  refresh_token: string;
+  token_type: "bearer";
+  expires_in: number;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface StudentLookupItem {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  has_active_tenancy: boolean;
+}
+
+export type GenderType = "male" | "female" | "coed";
+export type RoomType = "single" | "double" | "triple" | "dorm";
+export type BedStatus = "vacant" | "occupied" | "reserved" | "maintenance";
+
+export interface BedOut {
+  id: string;
+  room_id: string;
+  bed_label: string;
+  status: BedStatus;
+  monthly_rent_override: number | null;
+  effective_monthly_rent: number;
+  current_tenancy_id: string | null;
+  current_student_name: string | null;
+}
+
+export interface RoomOut {
+  id: string;
+  property_id: string;
+  room_number: string;
+  floor: number;
+  room_type: RoomType;
+  base_monthly_rent: number;
+  beds: BedOut[];
+}
+
+export interface PropertyOut {
+  id: string;
+  owner_id: string;
+  name: string;
+  address_line: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
+  gender_type: GenderType;
+  amenities: string[];
+  is_active: boolean;
+  total_rooms: number;
+  total_beds: number;
+  occupied_beds: number;
+  vacant_beds: number;
+  occupancy_rate: number;
+  created_at: string;
+}
+
+export interface PropertyDetailOut extends PropertyOut {
+  rooms: RoomOut[];
+}
+
+export type TenancyStatus = "active" | "notice_period" | "moved_out" | "cancelled";
+export type DepositStatus =
+  | "pending"
+  | "paid"
+  | "partially_refunded"
+  | "refunded"
+  | "forfeited";
+
+export interface TenancyOut {
+  id: string;
+  student_id: string;
+  student_name: string | null;
+  property_id: string;
+  property_name: string | null;
+  property_area: string | null;
+  room_id: string;
+  room_number: string | null;
+  bed_id: string;
+  bed_label: string | null;
+  status: TenancyStatus;
+  move_in_date: string;
+  expected_move_out_date: string | null;
+  actual_move_out_date: string | null;
+  monthly_rent: number;
+  security_deposit_amount: number;
+  deposit_status: DepositStatus;
+  billing_cycle_day: number;
+  unpaid_dues_total: number;
+  created_at: string;
+}
+
+export interface MyTenanciesResponse {
+  active_tenancy: TenancyOut | null;
+  past_tenancies: TenancyOut[];
+}
+
+export interface MoveOutPreviewResponse {
+  tenancy_id: string;
+  student_name: string;
+  move_out_date: string;
+  security_deposit_held: number;
+  unpaid_rent_total: number;
+  open_ledger_items: {
+    id: string;
+    charge_type: string;
+    billing_month: string | null;
+    balance_due: number;
+    due_date: string;
+    status: string;
+  }[];
+  suggested_damage_deduction: number;
+  estimated_net_refundable: number;
+}
+
+export interface MoveOutConfirmResponse {
+  tenancy_id: string;
+  tenancy_status: "moved_out";
+  bed_id: string;
+  bed_status: "vacant";
+  settlement: {
+    id: string;
+    security_deposit_held: number;
+    unpaid_rent_deduction: number;
+    damage_deduction: number;
+    other_deductions: number;
+    net_refundable_amount: number;
+    deduction_notes: string | null;
+    settlement_status: "finalized" | "refunded";
+    settled_at: string;
+  };
+}
+
+export type LedgerStatus = "pending" | "partial" | "paid" | "overdue" | "waived";
+export type ChargeType = "rent" | "security_deposit" | "other";
+
+export interface RentLedgerOut {
+  id: string;
+  tenancy_id: string;
+  student_id: string;
+  student_name: string | null;
+  property_id: string;
+  property_name: string | null;
+  room_number: string | null;
+  bed_label: string | null;
+  charge_type: ChargeType;
+  billing_month: string | null;
+  amount_due: number;
+  amount_paid: number;
+  balance_due: number;
+  due_date: string;
+  status: LedgerStatus;
+  created_at: string;
+}
+
+export interface CreatePaymentOrderResponse {
+  payment_order_id: string;
+  ledger_entry_id: string;
+  gateway: string;
+  gateway_order_id: string;
+  amount: number;
+  amount_paise: number;
+  currency: string;
+  key_id: string;
+  status: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+}
+
+export interface PaymentOut {
+  id: string;
+  ledger_entry_id: string;
+  student_id: string | null;
+  property_id: string | null;
+  amount: number;
+  payment_method: string;
+  gateway_payment_id: string | null;
+  reference_number: string | null;
+  status: string;
+  receipt_number: string | null;
+  paid_at: string;
+}
+
+export interface PaymentConfirmResponse {
+  payment: PaymentOut;
+  ledger_status: LedgerStatus;
+  remaining_balance: number;
+  receipt: {
+    id: string;
+    receipt_number: string;
+    issued_at: string;
+  };
+}
+
+export interface ReceiptDetailOut {
+  id: string;
+  receipt_number: string;
+  payment_id: string;
+  student_name: string;
+  property_name: string;
+  room_number: string;
+  bed_label: string;
+  charge_type: string;
+  billing_month: string | null;
+  amount_paid: number;
+  payment_method: string;
+  gateway_payment_id: string | null;
+  paid_at: string;
+  issued_at: string;
+}
+
+export type ComplaintCategory =
+  | "plumbing"
+  | "electrical"
+  | "wifi"
+  | "cleaning"
+  | "furniture"
+  | "appliance"
+  | "security"
+  | "other";
+export type ComplaintPriority = "low" | "medium" | "high" | "urgent";
+export type ComplaintStatus = "open" | "in_progress" | "resolved";
+
+export interface ComplaintOut {
+  id: string;
+  property_id: string;
+  property_name: string | null;
+  room_id: string;
+  room_number: string | null;
+  bed_id: string | null;
+  student_id: string;
+  student_name: string | null;
+  category: ComplaintCategory;
+  priority: ComplaintPriority;
+  title: string;
+  description: string;
+  status: ComplaintStatus;
+  assigned_to_name: string | null;
+  assigned_to_phone: string | null;
+  resolution_notes: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ComplaintTimelineEventOut {
+  actor_role: string;
+  action: string;
+  details: Record<string, unknown>;
+  occurred_at: string;
+}
+
+export interface RoomComplaintHistoryResponse {
+  room_id: string;
+  room_number: string;
+  property_name: string;
+  total_complaints: number;
+  open_complaints: number;
+  top_category: string | null;
+  items: ComplaintOut[];
+}
+
+export interface PortfolioKPIs {
+  total_properties: number;
+  total_beds: number;
+  occupied_beds: number;
+  vacant_beds: number;
+  maintenance_beds: number;
+  notice_period_beds: number;
+  occupancy_rate: number;
+  expected_monthly_revenue: number;
+  collected_revenue: number;
+  overdue_amount: number;
+  collection_rate: number;
+  open_complaints: number;
+}
+
+export interface PropertyAnalyticsSummary {
+  property_id: string;
+  name: string;
+  area: string;
+  total_beds: number;
+  occupied_beds: number;
+  vacant_beds: number;
+  occupancy_rate: number;
+  expected_revenue: number;
+  collected_revenue: number;
+  collection_rate: number;
+  open_complaints: number;
+}
+
+export interface PortfolioAnalyticsResponse {
+  billing_month: string;
+  kpis: PortfolioKPIs;
+  properties: PropertyAnalyticsSummary[];
+}
+
+export interface RevenueTrendPoint {
+  billing_month: string;
+  expected_revenue: number;
+  collected_revenue: number;
+  collection_rate: number;
+}
+
+export interface AIQueryResponse {
+  answer: string;
+  queries_executed: string[];
+  grounded_data: Record<string, unknown>;
+  generated_at: string;
+}
+
+export type RiskType = "vacancy" | "payment" | "maintenance";
+export type RiskUrgency = "low" | "medium" | "high" | "critical";
+export type RiskStatus = "active" | "acknowledged" | "resolved";
+
+export interface RiskAlertOut {
+  id: string;
+  property_id: string;
+  property_name: string | null;
+  risk_type: RiskType;
+  score: number;
+  urgency: RiskUrgency;
+  entity_type: string;
+  entity_id: string;
+  reason: string;
+  recommended_action: string;
+  status: RiskStatus;
+  detected_at: string;
+  resolved_at: string | null;
+}
+
+export interface WeeklyReportSummaryOut {
+  id: string;
+  week_start: string;
+  week_end: string;
+  occupancy_rate: number;
+  collection_rate: number;
+  collected_amount: number;
+  open_complaints_count: number;
+  active_high_risks_count: number;
+  generated_at: string;
+}
+
+export interface WeeklyReportDetailOut {
+  id: string;
+  week_start: string;
+  week_end: string;
+  summary: {
+    occupancy: {
+      total_beds: number;
+      occupied_beds: number;
+      vacant_beds: number;
+      occupancy_rate: number;
+      move_ins: number;
+      move_outs: number;
+      upcoming_notice_outs_30d: number;
+    };
+    collections: {
+      total_billed_this_month: number;
+      collected_this_week: number;
+      collected_month_to_date: number;
+      collection_rate: number;
+      overdue_total: number;
+    };
+    complaints: {
+      opened_this_week: number;
+      resolved_this_week: number;
+      currently_open: number;
+      top_categories: { category: string; count: number }[];
+    };
+    top_risks: {
+      risk_type: RiskType;
+      urgency: RiskUrgency;
+      reason: string;
+      recommended_action: string;
+    }[];
+  };
+  executive_summary: string;
+  generated_at: string;
+}

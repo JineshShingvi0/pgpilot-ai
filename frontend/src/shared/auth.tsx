@@ -1,0 +1,147 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { Navigate } from "react-router-dom";
+
+import {
+  apiRequest,
+  clearAuthTokens,
+  hasStoredToken,
+  registerUnauthorizedHandler,
+  setAuthTokens,
+} from "./api";
+import type { AuthTokenResponse, UserProfile, UserRole } from "./types";
+
+interface AuthContextValue {
+  user: UserProfile | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<UserProfile>;
+  register: (payload: {
+    full_name: string;
+    email: string;
+    phone: string;
+    password: string;
+    role: UserRole;
+  }) => Promise<UserProfile>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState<boolean>(hasStoredToken());
+
+  const logout = useCallback(() => {
+    clearAuthTokens();
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    registerUnauthorizedHandler(logout);
+  }, [logout]);
+
+  useEffect(() => {
+    if (!hasStoredToken()) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    apiRequest<UserProfile>("/api/auth/me")
+      .then((profile) => {
+        if (!cancelled) {
+          setUser(profile);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearAuthTokens();
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const login = useCallback(async (email: string, password: string): Promise<UserProfile> => {
+    const res = await apiRequest<AuthTokenResponse>("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+      skipAuth: true,
+    });
+    setAuthTokens(res.access_token, res.refresh_token);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const register = useCallback(
+    async (payload: {
+      full_name: string;
+      email: string;
+      phone: string;
+      password: string;
+      role: UserRole;
+    }): Promise<UserProfile> => {
+      const res = await apiRequest<AuthTokenResponse>("/api/auth/register", {
+        method: "POST",
+        body: payload,
+        skipAuth: true,
+      });
+      setAuthTokens(res.access_token, res.refresh_token);
+      setUser(res.user);
+      return res.user;
+    },
+    []
+  );
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+  return ctx;
+}
+
+export function ProtectedRoute({
+  allowedRole,
+  children,
+}: {
+  allowedRole: UserRole;
+  children: ReactNode;
+}) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F3EC]">
+        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] px-6 py-4 text-sm font-medium text-[#525852]">
+          Verifying secure session...
+        </div>
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (user.role !== allowedRole) {
+    return <Navigate to={user.role === "owner" ? "/owner" : "/student"} replace />;
+  }
+  return <>{children}</>;
+}
