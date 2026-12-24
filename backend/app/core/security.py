@@ -11,12 +11,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 import jwt
-from pwdlib import PasswordHasher
+from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 
 from app.core.config import get_settings
 
-_password_hasher = PasswordHasher(hashers=[Argon2Hasher()])
+_password_hasher = PasswordHash((Argon2Hasher(),))
 
 _UPPER_RE = re.compile(r"[A-Z]")
 _LOWER_RE = re.compile(r"[a-z]")
@@ -97,7 +97,7 @@ def create_access_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
     return _create_token(
         user_id=user_id,
         role=role,
-        token_type="access",
+        token_type="access",  # noqa: S106
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 
@@ -108,7 +108,7 @@ def create_refresh_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
     return _create_token(
         user_id=user_id,
         role=role,
-        token_type="refresh",
+        token_type="refresh",  # noqa: S106
         expires_delta=timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
     )
 

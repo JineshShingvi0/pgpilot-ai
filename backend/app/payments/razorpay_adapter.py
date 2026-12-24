@@ -109,7 +109,7 @@ class RazorpayAdapter(PaymentGatewayAdapter):
         signature: str,
     ) -> bool:
         _, key_secret = self._get_key_credentials()
-        message = f"{gateway_order_id}|{gateway_payment_id}".encode("utf-8")
+        message = f"{gateway_order_id}|{gateway_payment_id}".encode()
         return verify_hmac_sha256(message, signature, key_secret)
 
     def verify_webhook_signature(self, *, raw_body: bytes, signature: str) -> bool:
@@ -136,7 +136,7 @@ class RazorpayAdapter(PaymentGatewayAdapter):
         lower_headers = {k.lower(): v for k, v in headers.items()}
         event_id = lower_headers.get("x-razorpay-event-id")
         if not event_id:
-            digest_src = f"{event_type}:{gateway_order_id}:{gateway_payment_id}".encode("utf-8")
+            digest_src = f"{event_type}:{gateway_order_id}:{gateway_payment_id}".encode()
             event_id = f"rzp_evt_{hashlib.sha256(digest_src).hexdigest()[:24]}"
 
         return ParsedWebhookEvent(

@@ -86,7 +86,8 @@ def get_rw_session_factory() -> async_sessionmaker[AsyncSession]:
     """Return initialized read/write session factory (for background jobs)."""
     if _rw_session_factory is None:
         init_postgres_engines()
-    assert _rw_session_factory is not None
+    if _rw_session_factory is None:
+        raise RuntimeError("PostgreSQL read/write session factory failed to initialize")
     return _rw_session_factory
 
 
@@ -105,7 +106,8 @@ async def get_readonly_db() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI dependency yielding a strict READ ONLY PostgreSQL session for AI Copilot."""
     if _ro_session_factory is None:
         init_postgres_engines()
-    assert _ro_session_factory is not None
+    if _ro_session_factory is None:
+        raise RuntimeError("PostgreSQL read-only session factory failed to initialize")
     async with _ro_session_factory() as session:
         await session.execute(text("SET TRANSACTION READ ONLY"))
         try:
