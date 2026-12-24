@@ -67,11 +67,13 @@ class Settings(BaseSettings):
     ELASTICSEARCH_VERIFY_CERTS: bool = True
     ELASTICSEARCH_INDEX_PREFIX: str = Field(default="pgpilot", pattern=r"^[a-z0-9_-]+$")
 
-    # Auth (JWT + RBAC)
+    # Auth (JWT + RBAC + Google Sign-In)
     JWT_SECRET_KEY: SecretStr
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=5, le=1440)
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, ge=1, le=30)
+    GOOGLE_CLIENT_ID: str = ""
+    ALLOW_PASSWORD_REGISTRATION: bool = True
 
     # AI Operations Copilot (Google GenAI SDK)
     GEMINI_API_KEY: SecretStr | None = None

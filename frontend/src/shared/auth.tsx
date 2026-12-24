@@ -15,12 +15,24 @@ import {
   registerUnauthorizedHandler,
   setAuthTokens,
 } from "./api";
-import type { AuthTokenResponse, UserProfile, UserRole } from "./types";
+import type {
+  AuthConfigResponse,
+  AuthTokenResponse,
+  GoogleAuthResponse,
+  UserProfile,
+  UserRole,
+} from "./types";
 
 interface AuthContextValue {
   user: UserProfile | null;
+  authConfig: AuthConfigResponse | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
+  loginWithGoogle: (payload: {
+    id_token: string;
+    role?: UserRole;
+    phone?: string;
+  }) => Promise<GoogleAuthResponse>;
   register: (payload: {
     full_name: string;
     email: string;
@@ -35,6 +47,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [authConfig, setAuthConfig] = useState<AuthConfigResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(hasStoredToken());
 
   const logout = useCallback(() => {
@@ -45,6 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     registerUnauthorizedHandler(logout);
   }, [logout]);
+
+  useEffect(() => {
+    apiRequest<AuthConfigResponse>("/api/auth/config", { skipAuth: true })
+      .then((cfg) => setAuthConfig(cfg))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!hasStoredToken()) {
@@ -85,6 +104,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
+  const loginWithGoogle = useCallback(
+    async (payload: {
+      id_token: string;
+      role?: UserRole;
+      phone?: string;
+    }): Promise<GoogleAuthResponse> => {
+      const res = await apiRequest<GoogleAuthResponse>("/api/auth/google", {
+        method: "POST",
+        body: payload,
+        skipAuth: true,
+      });
+      if (!res.requires_onboarding && res.access_token && res.refresh_token && res.user) {
+        setAuthTokens(res.access_token, res.refresh_token);
+        setUser(res.user);
+      }
+      return res;
+    },
+    []
+  );
+
   const register = useCallback(
     async (payload: {
       full_name: string;
@@ -106,7 +145,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, authConfig, loading, login, loginWithGoogle, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

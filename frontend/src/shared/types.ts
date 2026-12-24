@@ -6,8 +6,27 @@ export interface UserProfile {
   email: string;
   phone: string;
   role: UserRole;
+  auth_provider?: "local" | "google";
+  email_verified?: boolean;
   is_active: boolean;
   created_at: string;
+}
+
+export interface AuthConfigResponse {
+  google_enabled: boolean;
+  google_client_id: string | null;
+  password_registration_enabled: boolean;
+}
+
+export interface GoogleAuthResponse {
+  requires_onboarding: boolean;
+  email?: string | null;
+  full_name?: string | null;
+  user?: UserProfile | null;
+  access_token?: string | null;
+  refresh_token?: string | null;
+  token_type?: "bearer";
+  expires_in?: number | null;
 }
 
 export interface AuthTokenResponse {

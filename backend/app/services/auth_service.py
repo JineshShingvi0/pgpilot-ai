@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.redis_client import is_jti_revoked, revoke_jti
 from app.core.security import (
     SecurityError,
@@ -16,12 +18,16 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
     hash_password,
+    verify_google_id_token,
     verify_password,
 )
 from app.models.tenancy import Tenancy
 from app.models.user import User
 from app.schemas.auth import (
+    AuthConfigResponse,
     AuthTokenResponse,
+    GoogleAuthRequest,
+    GoogleAuthResponse,
     LoginRequest,
     RegisterRequest,
     StudentLookupItem,
@@ -32,10 +38,26 @@ from app.schemas.auth import (
 
 
 class AuthService:
-    """Handles user registration, authentication, token refresh, and student lookup."""
+    """Handles registration, login, Google Sign-In, token refresh, and student lookup."""
+
+    @staticmethod
+    def get_auth_config() -> AuthConfigResponse:
+        settings = get_settings()
+        client_id = settings.GOOGLE_CLIENT_ID.strip()
+        google_enabled = bool(client_id and "CHANGE_ME" not in client_id)
+        return AuthConfigResponse(
+            google_enabled=google_enabled,
+            google_client_id=client_id if google_enabled else None,
+            password_registration_enabled=settings.ALLOW_PASSWORD_REGISTRATION,
+        )
 
     @staticmethod
     async def register(db: AsyncSession, payload: RegisterRequest) -> AuthTokenResponse:
+        if not get_settings().ALLOW_PASSWORD_REGISTRATION:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Email/password registration is disabled; please sign in with Google",
+            )
         normalized_email = payload.email.lower().strip()
         normalized_phone = payload.phone.strip()
 
@@ -77,7 +99,11 @@ class AuthService:
         result = await db.execute(select(User).where(User.email == normalized_email))
         user = result.scalar_one_or_none()
 
-        if user is None or not verify_password(payload.password, user.password_hash):
+        if (
+            user is None
+            or user.password_hash is None
+            or not verify_password(payload.password, user.password_hash)
+        ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password",
@@ -91,6 +117,86 @@ class AuthService:
         access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
         refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
         return AuthTokenResponse(
+            user=UserOut.model_validate(user),
+            access_token=access_token,
+            refresh_token=refresh_token,
+            expires_in=expires_in,
+        )
+
+    @staticmethod
+    async def authenticate_google(
+        db: AsyncSession, payload: GoogleAuthRequest
+    ) -> GoogleAuthResponse:
+        try:
+            identity = await asyncio.to_thread(verify_google_id_token, payload.id_token)
+        except SecurityError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=str(exc),
+            ) from exc
+
+        existing = (
+            await db.execute(
+                select(User).where(
+                    or_(User.google_sub == identity.sub, User.email == identity.email)
+                )
+            )
+        ).scalar_one_or_none()
+
+        if existing is not None:
+            if not existing.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Account is deactivated",
+                )
+            if existing.google_sub is not None and existing.google_sub != identity.sub:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Google account mismatch for this email",
+                )
+            if existing.google_sub is None or not existing.email_verified:
+                existing.google_sub = identity.sub
+                existing.email_verified = True
+                await db.commit()
+                await db.refresh(existing)
+            user = existing
+        else:
+            if payload.role is None or payload.phone is None:
+                return GoogleAuthResponse(
+                    requires_onboarding=True,
+                    email=identity.email,
+                    full_name=identity.full_name,
+                )
+
+            normalized_phone = payload.phone.strip()
+            phone_taken = (
+                await db.execute(select(User.id).where(User.phone == normalized_phone))
+            ).scalar_one_or_none()
+            if phone_taken is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="An account with this phone number already exists",
+                )
+
+            user = User(
+                full_name=identity.full_name,
+                email=identity.email,
+                phone=normalized_phone,
+                password_hash=None,
+                google_sub=identity.sub,
+                auth_provider="google",
+                email_verified=True,
+                role=payload.role,
+                is_active=True,
+            )
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+
+        access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
+        refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
+        return GoogleAuthResponse(
+            requires_onboarding=False,
             user=UserOut.model_validate(user),
             access_token=access_token,
             refresh_token=refresh_token,

@@ -10,7 +10,10 @@ from app.core.dependencies import get_current_user, require_owner
 from app.core.rate_limit import rate_limit
 from app.models.user import User
 from app.schemas.auth import (
+    AuthConfigResponse,
     AuthTokenResponse,
+    GoogleAuthRequest,
+    GoogleAuthResponse,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
@@ -23,6 +26,25 @@ from app.services.auth_service import AuthService
 router = APIRouter(tags=["Auth"])
 
 _auth_ip_limit = rate_limit(bucket="auth", max_requests=10, window_seconds=60, scope="ip")
+
+
+@router.get("/auth/config", response_model=AuthConfigResponse)
+async def auth_config() -> AuthConfigResponse:
+    """Expose public sign-in capabilities (Google Client ID / registration policy)."""
+    return AuthService.get_auth_config()
+
+
+@router.post(
+    "/auth/google",
+    response_model=GoogleAuthResponse,
+    dependencies=[Depends(_auth_ip_limit)],
+)
+async def google_auth(
+    payload: GoogleAuthRequest,
+    db: AsyncSession = Depends(get_db),
+) -> GoogleAuthResponse:
+    """Verify Google ID token server-side and sign in or complete verified registration."""
+    return await AuthService.authenticate_google(db, payload)
 
 
 @router.post(

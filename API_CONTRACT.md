@@ -81,6 +81,58 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 
 ## 3. Auth & User Lookup
 
+### `GET /api/auth/config`
+- **Auth:** `public`
+- **Response `200 OK`:**
+```json
+{
+  "google_enabled": true,
+  "google_client_id": "1234567890-xxxx.apps.googleusercontent.com",
+  "password_registration_enabled": true
+}
+```
+
+### `POST /api/auth/google`
+- **Auth:** `public`
+- **Purpose:** Verify Google Identity Services `id_token` server-side (`email_verified === true`). Existing users sign in immediately; new Google users complete `role` + `phone` once.
+- **Request Body:**
+```json
+{
+  "id_token": "<google_gsi_id_token>",
+  "role": "student",
+  "phone": "+919876543210"
+}
+```
+- **Response `200 OK` (Authenticated):**
+```json
+{
+  "requires_onboarding": false,
+  "user": {
+    "id": "usr_01JFX9K2M4N6P8Q0R2S4T6V8W0",
+    "full_name": "Aarav Sharma",
+    "email": "aarav.sharma@gmail.com",
+    "phone": "+919876543210",
+    "role": "student",
+    "auth_provider": "google",
+    "email_verified": true,
+    "is_active": true,
+    "created_at": "2026-12-24T08:30:00Z"
+  },
+  "access_token": "<jwt_access_token>",
+  "refresh_token": "<jwt_refresh_token>",
+  "token_type": "bearer",
+  "expires_in": 3600
+}
+```
+- **Response `200 OK` (New Google user needs role + phone):**
+```json
+{
+  "requires_onboarding": true,
+  "email": "aarav.sharma@gmail.com",
+  "full_name": "Aarav Sharma"
+}
+```
+
 ### `POST /api/auth/register`
 - **Auth:** `public`
 - **Request Body:**

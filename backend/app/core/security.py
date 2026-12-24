@@ -11,6 +11,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 import jwt
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 
@@ -145,6 +147,51 @@ def decode_token(token: str, expected_type: TokenKind) -> TokenPayload:
         token_type=token_type,
         jti=jti,
         exp=datetime.fromtimestamp(int(exp_ts), tz=UTC),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class GoogleIdentity:
+    """Cryptographically verified Google account claims."""
+
+    sub: str
+    email: str
+    full_name: str
+
+
+def verify_google_id_token(raw_token: str) -> GoogleIdentity:
+    """Verify Google ID token signature, audience, issuer, and verified email claim."""
+    settings = get_settings()
+    client_id = settings.GOOGLE_CLIENT_ID.strip()
+    if not client_id or "CHANGE_ME" in client_id:
+        raise SecurityError("Google Sign-In is not configured")
+
+    try:
+        idinfo = google_id_token.verify_oauth2_token(
+            raw_token,
+            google_requests.Request(),
+            audience=client_id,
+        )
+    except Exception as exc:
+        raise SecurityError("Invalid or expired Google ID token") from exc
+
+    issuer = idinfo.get("iss")
+    if issuer not in ("accounts.google.com", "https://accounts.google.com"):
+        raise SecurityError("Invalid Google token issuer")
+
+    if idinfo.get("email_verified") is not True:
+        raise SecurityError("Google account email is not verified")
+
+    sub = idinfo.get("sub")
+    email = idinfo.get("email")
+    name = idinfo.get("name") or (str(email).split("@")[0] if email else "PGPilot User")
+    if not isinstance(sub, str) or not sub or not isinstance(email, str) or not email:
+        raise SecurityError("Malformed Google identity payload")
+
+    return GoogleIdentity(
+        sub=sub,
+        email=email.lower().strip(),
+        full_name=str(name).strip()[:120],
     )
 
 

@@ -49,6 +49,8 @@ class UserOut(ORMResponseModel):
     email: EmailStr
     phone: str
     role: Literal["owner", "student"]
+    auth_provider: Literal["local", "google"] = "local"
+    email_verified: bool = False
     is_active: bool
     created_at: datetime
 
@@ -70,6 +72,35 @@ class TokenRefreshResponse(ORMResponseModel):
     refresh_token: str
     token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: int
+
+
+class AuthConfigResponse(ORMResponseModel):
+    """Public authentication capabilities exposed to the login/register UI."""
+
+    google_enabled: bool
+    google_client_id: str | None = None
+    password_registration_enabled: bool
+
+
+class GoogleAuthRequest(StrictRequestModel):
+    """Verified Google Identity Services sign-in / onboarding payload."""
+
+    id_token: str = Field(min_length=20, max_length=4096)
+    role: Literal["owner", "student"] | None = None
+    phone: str | None = Field(default=None, pattern=r"^\+?[0-9]{10,15}$")
+
+
+class GoogleAuthResponse(ORMResponseModel):
+    """Google auth result: either signed-in tokens or 1-step onboarding prompt."""
+
+    requires_onboarding: bool = False
+    email: EmailStr | None = None
+    full_name: str | None = None
+    user: UserOut | None = None
+    access_token: str | None = None
+    refresh_token: str | None = None
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
+    expires_in: int | None = None
 
 
 class StudentLookupItem(ORMResponseModel):

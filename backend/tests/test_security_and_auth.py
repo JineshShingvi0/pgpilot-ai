@@ -21,6 +21,7 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
     hash_password,
+    verify_google_id_token,
     verify_password,
 )
 from app.main import create_app
@@ -85,6 +86,71 @@ def test_argon2_password_hashing_and_strength_policy() -> None:
     assert digest.startswith("$argon2")
     assert verify_password("StrongPass123!", digest) is True
     assert verify_password("WrongPass123!", digest) is False
+
+
+def test_google_id_token_verification_security(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import get_settings
+
+    # Unconfigured GOOGLE_CLIENT_ID must fail closed
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+    get_settings.cache_clear()
+    with pytest.raises(SecurityError):
+        verify_google_id_token("dummy.jwt.token")
+
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "123456-test.apps.googleusercontent.com")
+    get_settings.cache_clear()
+
+    # Unverified Google email must be rejected
+    with patch(
+        "app.core.security.google_id_token.verify_oauth2_token",
+        return_value={
+            "iss": "https://accounts.google.com",
+            "sub": "google_sub_1",
+            "email": "fake@gmail.com",
+            "email_verified": False,
+        },
+    ):
+        with pytest.raises(SecurityError):
+            verify_google_id_token("valid.signature.unverified")
+
+    # Wrong issuer must be rejected
+    with patch(
+        "app.core.security.google_id_token.verify_oauth2_token",
+        return_value={
+            "iss": "https://evil.example.com",
+            "sub": "google_sub_1",
+            "email": "fake@gmail.com",
+            "email_verified": True,
+        },
+    ):
+        with pytest.raises(SecurityError):
+            verify_google_id_token("valid.signature.bad_iss")
+
+    # Verified Google token succeeds
+    with patch(
+        "app.core.security.google_id_token.verify_oauth2_token",
+        return_value={
+            "iss": "https://accounts.google.com",
+            "sub": "google_sub_1",
+            "email": "Verified.User@gmail.com",
+            "name": "Verified User",
+            "email_verified": True,
+        },
+    ):
+        ident = verify_google_id_token("valid.signature.token")
+        assert ident.sub == "google_sub_1"
+        assert ident.email == "verified.user@gmail.com"
+        assert ident.full_name == "Verified User"
+
+
+@pytest.mark.asyncio
+async def test_auth_config_endpoint_hides_secrets(client: AsyncClient) -> None:
+    resp = await client.get("/api/auth/config")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "google_enabled" in data
+    assert "password_registration_enabled" in data
+    assert "client_secret" not in str(data).lower()
 
 
 def test_jwt_type_confusion_and_alg_none_rejected() -> None:
