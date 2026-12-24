@@ -26,6 +26,8 @@ import type {
 interface AuthContextValue {
   user: UserProfile | null;
   authConfig: AuthConfigResponse | null;
+  authConfigError: string | null;
+  reloadAuthConfig: () => void;
   loading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
   loginWithGoogle: (payload: {
@@ -48,6 +50,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authConfig, setAuthConfig] = useState<AuthConfigResponse | null>(null);
+  const [authConfigError, setAuthConfigError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(hasStoredToken());
 
   const logout = useCallback(() => {
@@ -59,11 +62,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registerUnauthorizedHandler(logout);
   }, [logout]);
 
-  useEffect(() => {
+  const reloadAuthConfig = useCallback(() => {
+    setAuthConfigError(null);
     apiRequest<AuthConfigResponse>("/api/auth/config", { skipAuth: true })
-      .then((cfg) => setAuthConfig(cfg))
-      .catch(() => {});
+      .then((cfg) => {
+        setAuthConfig(cfg);
+        setAuthConfigError(null);
+      })
+      .catch(() => {
+        setAuthConfigError(
+          "Cannot reach backend /api/auth/config. Start or restart uvicorn on port 8000."
+        );
+      });
   }, []);
+
+  useEffect(() => {
+    reloadAuthConfig();
+  }, [reloadAuthConfig]);
 
   useEffect(() => {
     if (!hasStoredToken()) {
@@ -146,7 +161,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, authConfig, loading, login, loginWithGoogle, register, logout }}
+      value={{
+        user,
+        authConfig,
+        authConfigError,
+        reloadAuthConfig,
+        loading,
+        login,
+        loginWithGoogle,
+        register,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

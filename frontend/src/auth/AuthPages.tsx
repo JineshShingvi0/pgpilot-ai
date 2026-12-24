@@ -32,7 +32,7 @@ function GoogleSignInSection({
   onNeedsOnboarding: (info: { idToken: string; email: string; fullName: string }) => void;
   onError: (msg: string) => void;
 }) {
-  const { authConfig, loginWithGoogle } = useAuth();
+  const { authConfig, authConfigError, reloadAuthConfig, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const btnRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,10 +95,33 @@ function GoogleSignInSection({
     return () => window.clearInterval(timer);
   }, [authConfig, loginWithGoogle, navigate, onError, onNeedsOnboarding, selectedRole]);
 
-  if (!authConfig?.google_enabled) {
+  if (authConfigError) {
+    return (
+      <div className="rounded-xl border border-[#F0C0B2] bg-[#FBEAE5] px-4 py-3 text-center text-xs text-[#A4381A]">
+        <p>{authConfigError}</p>
+        <button
+          type="button"
+          onClick={reloadAuthConfig}
+          className="mt-1.5 font-semibold underline"
+        >
+          Retry Connection
+        </button>
+      </div>
+    );
+  }
+
+  if (!authConfig) {
+    return (
+      <div className="rounded-xl border border-[#E4DDD0] bg-[#FBF9F4] px-4 py-3 text-center text-xs text-[#6B7069]">
+        Loading Google Sign-In...
+      </div>
+    );
+  }
+
+  if (!authConfig.google_enabled) {
     return (
       <div className="rounded-xl border border-dashed border-[#D8D1C4] bg-[#FBF9F4] px-4 py-3 text-center text-xs text-[#6B7069]">
-        Google Sign-In activates automatically once <code className="font-mono">GOOGLE_CLIENT_ID</code> is set in <code className="font-mono">.env</code>.
+        Google Sign-In activates automatically once <code className="font-mono">GOOGLE_CLIENT_ID</code> is set in <code className="font-mono">.env</code> and the backend is restarted.
       </div>
     );
   }
@@ -443,7 +466,7 @@ export function RegisterPage() {
     }
   }
 
-  const passwordAllowed = authConfig?.password_registration_enabled ?? true;
+  const passwordAllowed = authConfig?.password_registration_enabled ?? false;
 
   return (
     <AuthShell mode="register">
