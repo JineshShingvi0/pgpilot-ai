@@ -1,0 +1,170 @@
+"""Cryptographic primitives: Argon2id passwords, pinned JWTs, and constant-time HMAC."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+
+import jwt
+from pwdlib import PasswordHasher
+from pwdlib.hashers.argon2 import Argon2Hasher
+
+from app.core.config import get_settings
+
+_password_hasher = PasswordHasher(hashers=[Argon2Hasher()])
+
+_UPPER_RE = re.compile(r"[A-Z]")
+_LOWER_RE = re.compile(r"[a-z]")
+_DIGIT_RE = re.compile(r"[0-9]")
+
+TokenKind = Literal["access", "refresh"]
+UserRole = Literal["owner", "student"]
+
+
+class SecurityError(Exception):
+    """Raised on authentication, token, or signature validation failures."""
+
+
+@dataclass(frozen=True, slots=True)
+class TokenPayload:
+    """Validated JWT claims."""
+
+    user_id: str
+    role: UserRole
+    token_type: TokenKind
+    jti: str
+    exp: datetime
+
+
+def validate_password_strength(password: str) -> None:
+    """Enforce strong password rules before hashing."""
+    if len(password) < 8 or len(password) > 128:
+        raise ValueError("Password must be between 8 and 128 characters")
+    if not (_UPPER_RE.search(password) and _LOWER_RE.search(password) and _DIGIT_RE.search(password)):
+        raise ValueError(
+            "Password must include at least one uppercase letter, one lowercase letter, and one digit"
+        )
+
+
+def hash_password(password: str) -> str:
+    """Hash a plaintext password with Argon2id."""
+    validate_password_strength(password)
+    return _password_hasher.hash(password)
+
+
+def verify_password(plain_password: str, password_hash: str) -> bool:
+    """Verify a password against its stored Argon2id hash."""
+    try:
+        return _password_hasher.verify(plain_password, password_hash)
+    except Exception:
+        return False
+
+
+def _create_token(
+    user_id: str,
+    role: UserRole,
+    token_type: TokenKind,
+    expires_delta: timedelta,
+) -> tuple[str, str, int]:
+    settings = get_settings()
+    now = datetime.now(UTC)
+    jti = str(uuid.uuid4())
+    exp = now + expires_delta
+    payload = {
+        "sub": user_id,
+        "role": role,
+        "type": token_type,
+        "jti": jti,
+        "iat": int(now.timestamp()),
+        "exp": int(exp.timestamp()),
+    }
+    encoded = jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY.get_secret_value(),
+        algorithm=settings.JWT_ALGORITHM,
+    )
+    return encoded, jti, int(expires_delta.total_seconds())
+
+
+def create_access_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
+    """Issue a short-lived JWT access token."""
+    settings = get_settings()
+    return _create_token(
+        user_id=user_id,
+        role=role,
+        token_type="access",
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+
+
+def create_refresh_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
+    """Issue a revocable JWT refresh token."""
+    settings = get_settings()
+    return _create_token(
+        user_id=user_id,
+        role=role,
+        token_type="refresh",
+        expires_delta=timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+
+
+def decode_token(token: str, expected_type: TokenKind) -> TokenPayload:
+    """Decode and strictly verify a JWT's signature, algorithm, claims, and type."""
+    settings = get_settings()
+    try:
+        claims = jwt.decode(
+            token,
+            settings.JWT_SECRET_KEY.get_secret_value(),
+            algorithms=[settings.JWT_ALGORITHM],
+            options={"require": ["sub", "role", "type", "jti", "exp", "iat"]},
+        )
+    except jwt.PyJWTError as exc:
+        raise SecurityError("Invalid or expired authentication token") from exc
+
+    token_type = claims.get("type")
+    role = claims.get("role")
+    sub = claims.get("sub")
+    jti = claims.get("jti")
+    exp_ts = claims.get("exp")
+
+    if token_type != expected_type:
+        raise SecurityError("Unexpected token type")
+    if role not in ("owner", "student"):
+        raise SecurityError("Invalid token role")
+    if not isinstance(sub, str) or not sub or not isinstance(jti, str) or not jti:
+        raise SecurityError("Malformed token subject")
+
+    return TokenPayload(
+        user_id=sub,
+        role=role,
+        token_type=token_type,
+        jti=jti,
+        exp=datetime.fromtimestamp(int(exp_ts), tz=UTC),
+    )
+
+
+def compute_hmac_sha256_hex(message: bytes, secret: str) -> str:
+    """Compute hex-encoded HMAC-SHA256 digest."""
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+def verify_hmac_sha256(message: bytes, provided_signature: str, secret: str) -> bool:
+    """Constant-time HMAC-SHA256 signature verification."""
+    if not provided_signature or not secret:
+        return False
+    expected = compute_hmac_sha256_hex(message, secret)
+    return hmac.compare_digest(expected, provided_signature.strip())
+
+
+def mask_secret(value: str | None, keep_prefix: int = 4) -> str:
+    """Redact a secret for safe diagnostic output."""
+    if not value:
+        return "<unset>"
+    if len(value) <= keep_prefix:
+        return "***"
+    return f"{value[:keep_prefix]}***"
