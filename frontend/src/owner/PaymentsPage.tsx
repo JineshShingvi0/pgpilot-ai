@@ -115,17 +115,17 @@ export function PaymentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
-            Collections & Ledger
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+            Collections &amp; Ledger
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#171A18]">
-            Rent Ledger & Payment Receipts
+          <h1 className="mt-1 text-3xl font-bold text-[#141513]">
+            Rent Ledger &amp; Payment Receipts
           </h1>
         </div>
         <button
           type="button"
           onClick={() => void handleGenerateMonthlyRent()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171A18] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#C85A32]"
+          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47]"
         >
           <CalendarPlus className="h-4 w-4" />
           <span>Generate This Month&apos;s Rent</span>
@@ -150,10 +150,10 @@ export function PaymentsPage() {
               setStatusFilter(f.val);
               void loadAll(f.val);
             }}
-            className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
               statusFilter === f.val
-                ? "border-[#171A18] bg-[#171A18] text-white"
-                : "border-[#DDD5C7] bg-[#FFFDF9] text-[#525852]"
+                ? "border-[#141513] bg-[#141513] text-white"
+                : "border-[#E3E1D8] bg-[#FAF9F6] text-[#686A63]"
             }`}
           >
             {f.label}

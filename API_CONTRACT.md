@@ -94,19 +94,22 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 
 ### `POST /api/auth/google`
 - **Auth:** `public`
-- **Purpose:** Verify Google Identity Services `id_token` server-side (`email_verified === true`). Existing users sign in immediately; new Google users complete `role` + `phone` once.
+- **Purpose:** Verify Google Identity Services `id_token` server-side (`email_verified === true`) plus server-side age check from `date_of_birth`. Users under 18 require `parent_email` (`@gmail.com`) and remain locked until parental Gmail consent is approved.
 - **Request Body:**
 ```json
 {
   "id_token": "<google_gsi_id_token>",
   "role": "student",
-  "phone": "+919876543210"
+  "phone": "+919876543210",
+  "date_of_birth": "2009-05-14",
+  "parent_email": "parent.sharma@gmail.com"
 }
 ```
 - **Response `200 OK` (Authenticated):**
 ```json
 {
   "requires_onboarding": false,
+  "requires_parent_consent": false,
   "user": {
     "id": "usr_01JFX9K2M4N6P8Q0R2S4T6V8W0",
     "full_name": "Aarav Sharma",
@@ -115,6 +118,9 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
     "role": "student",
     "auth_provider": "google",
     "email_verified": true,
+    "is_minor": false,
+    "age_verified": true,
+    "consent_status": "not_required",
     "is_active": true,
     "created_at": "2026-12-24T08:30:00Z"
   },
@@ -124,14 +130,58 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
   "expires_in": 3600
 }
 ```
-- **Response `200 OK` (New Google user needs role + phone):**
+- **Response `200 OK` (Minor awaiting parental Gmail consent):**
 ```json
 {
-  "requires_onboarding": true,
+  "requires_onboarding": false,
+  "requires_parent_consent": true,
+  "consent_email_sent": true,
+  "parent_email_masked": "p***@gmail.com",
   "email": "aarav.sharma@gmail.com",
   "full_name": "Aarav Sharma"
 }
 ```
+
+### `GET /api/auth/parent-consent/verify?token=...`
+- **Auth:** `public` (rate-limited, SHA-256 hashed 48h one-time token)
+- **Response `200 OK`:**
+```json
+{
+  "minor_full_name": "Aarav Sharma",
+  "minor_email_masked": "a***@gmail.com",
+  "minor_role": "student",
+  "minor_age": 17,
+  "parent_email_masked": "p***@gmail.com",
+  "google_verification_required": true,
+  "expires_at": "2026-12-27T05:30:00Z"
+}
+```
+
+### `POST /api/auth/parent-consent/approve`
+- **Auth:** `public` (requires verified Google Sign-In matching `parent_email` when Google Sign-In is enabled)
+- **Request Body:**
+```json
+{
+  "token": "<raw_consent_token>",
+  "parent_full_name": "Rajesh Sharma",
+  "agreed": true,
+  "parent_google_id_token": "<parent_google_gsi_id_token>"
+}
+```
+- **Response `200 OK`:**
+```json
+{
+  "status": "approved",
+  "message": "Parental consent approved. Aarav Sharma can now sign in to PGPilot AI."
+}
+```
+
+### `POST /api/auth/parent-consent/reject`
+- **Auth:** `public`
+- **Request Body:** `{ "token": "<raw_consent_token>" }`
+
+### `POST /api/auth/parent-consent/resend`
+- **Auth:** `public` (requires minor's `id_token` or `email` + `password`; rate-limited 3/min)
 
 ### `POST /api/auth/register`
 - **Auth:** `public`

@@ -153,12 +153,12 @@ export function StudentPaymentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
-            Billing & Receipts
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+            Billing &amp; Receipts
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-[#171A18]">Rent Ledger & Payments</h1>
+          <h1 className="mt-1 text-3xl font-bold text-[#141513]">Rent Ledger &amp; Payments</h1>
         </div>
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BBE0CD] bg-[#E7F4ED] px-3 py-1 text-xs font-semibold text-[#156243]">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CDE5AF] bg-[#EEF7E2] px-3.5 py-1 text-xs font-semibold text-[#2F5B12]">
           <Lock className="h-3.5 w-3.5" />
           <span>HMAC-Verified Checkout</span>
         </div>
@@ -248,7 +248,7 @@ export function StudentPaymentsPage() {
                             type="button"
                             disabled={busyId === item.id}
                             onClick={() => void handlePayOnline(item)}
-                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#C85A32] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#AE4A26] disabled:opacity-60"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#141513] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
                           >
                             <CreditCard className="h-3.5 w-3.5" />
                             <span>{busyId === item.id ? "Opening Checkout..." : "Pay Online"}</span>

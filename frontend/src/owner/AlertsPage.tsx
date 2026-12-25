@@ -73,16 +73,16 @@ export function AlertsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
-            Early-Warning System
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+            Early-Warning Signals
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#171A18]">Risk Action Centre</h1>
+          <h1 className="mt-1 text-3xl font-bold text-[#141513]">Risk Action Centre</h1>
         </div>
         <button
           type="button"
           disabled={evaluating}
           onClick={() => void handleEvaluate()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171A18] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#C85A32] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${evaluating ? "animate-spin" : ""}`} />
           <span>{evaluating ? "Scoring Portfolio..." : "Evaluate Risks Now"}</span>
@@ -158,8 +158,8 @@ export function AlertsPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-xl bg-[#171A18] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                    Score {alert.score}/100
+                  <span className="font-dot rounded-full bg-[#141513] px-3 py-0.5 text-xs text-white">
+                    {alert.score}/100
                   </span>
                   <StatusBadge value={alert.urgency} />
                   <span className="text-xs font-bold uppercase tracking-wider text-[#C85A32]">

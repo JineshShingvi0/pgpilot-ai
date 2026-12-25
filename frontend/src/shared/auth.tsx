@@ -34,6 +34,8 @@ interface AuthContextValue {
     id_token: string;
     role?: UserRole;
     phone?: string;
+    date_of_birth?: string;
+    parent_email?: string;
   }) => Promise<GoogleAuthResponse>;
   register: (payload: {
     full_name: string;
@@ -41,7 +43,9 @@ interface AuthContextValue {
     phone: string;
     password: string;
     role: UserRole;
-  }) => Promise<UserProfile>;
+    date_of_birth: string;
+    parent_email?: string;
+  }) => Promise<AuthTokenResponse>;
   logout: () => void;
 }
 
@@ -114,7 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { email, password },
       skipAuth: true,
     });
-    setAuthTokens(res.access_token, res.refresh_token);
+    if (res.access_token && res.refresh_token) {
+      setAuthTokens(res.access_token, res.refresh_token);
+    }
     setUser(res.user);
     return res.user;
   }, []);
@@ -124,13 +130,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id_token: string;
       role?: UserRole;
       phone?: string;
+      date_of_birth?: string;
+      parent_email?: string;
     }): Promise<GoogleAuthResponse> => {
       const res = await apiRequest<GoogleAuthResponse>("/api/auth/google", {
         method: "POST",
         body: payload,
         skipAuth: true,
       });
-      if (!res.requires_onboarding && res.access_token && res.refresh_token && res.user) {
+      if (
+        !res.requires_onboarding &&
+        !res.requires_parent_consent &&
+        res.access_token &&
+        res.refresh_token &&
+        res.user
+      ) {
         setAuthTokens(res.access_token, res.refresh_token);
         setUser(res.user);
       }
@@ -146,15 +160,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: string;
       password: string;
       role: UserRole;
-    }): Promise<UserProfile> => {
+      date_of_birth: string;
+      parent_email?: string;
+    }): Promise<AuthTokenResponse> => {
       const res = await apiRequest<AuthTokenResponse>("/api/auth/register", {
         method: "POST",
         body: payload,
         skipAuth: true,
       });
-      setAuthTokens(res.access_token, res.refresh_token);
-      setUser(res.user);
-      return res.user;
+      if (!res.requires_parent_consent && res.access_token && res.refresh_token) {
+        setAuthTokens(res.access_token, res.refresh_token);
+        setUser(res.user);
+      }
+      return res;
     },
     []
   );
@@ -196,9 +214,9 @@ export function ProtectedRoute({
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F3EC]">
-        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] px-6 py-4 text-sm font-medium text-[#525852]">
-          Verifying secure session...
+      <div className="flex min-h-screen items-center justify-center bg-[#F2F1EC]">
+        <div className="rounded-2xl border border-[#E3E1D8] bg-[#FAF9F6] px-6 py-4 text-sm font-medium text-[#686A63]">
+          Verifying session signals...
         </div>
       </div>
     );

@@ -67,16 +67,16 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
             Automated Briefings
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#171A18]">Weekly Portfolio Reports</h1>
+          <h1 className="mt-1 text-3xl font-bold text-[#141513]">Weekly Portfolio Reports</h1>
         </div>
         <button
           type="button"
           disabled={generating}
           onClick={() => void handleGenerate()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#C85A32] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#AE4A26] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
         >
           <PlusCircle className="h-4 w-4" />
           <span>{generating ? "Generating..." : "Generate Report Now"}</span>
@@ -112,19 +112,27 @@ export function ReportsPage() {
                 key={r.id}
                 type="button"
                 onClick={() => void selectReport(r.id)}
-                className={`w-full rounded-2xl border p-4 text-left transition ${
+                className={`w-full rounded-[20px] border p-4 text-left transition ${
                   detail?.id === r.id
-                    ? "border-[#C85A32] bg-[#FDF2ED]"
-                    : "border-[#E4DDD0] bg-[#FFFDF9] hover:border-[#C8BFB0]"
+                    ? "border-[#141513] bg-[#141513] text-white"
+                    : "border-[#E3E1D8] bg-[#FAF9F6] text-[#141513] hover:border-[#CBC8BC]"
                 }`}
               >
-                <p className="font-mono text-xs font-bold text-[#171A18]">
+                <p className="font-mono text-xs font-bold">
                   {formatDate(r.week_start)} — {formatDate(r.week_end)}
                 </p>
-                <p className="mt-1 text-xs text-[#6B7069]">
+                <p
+                  className={`mt-1 text-xs ${
+                    detail?.id === r.id ? "text-white/75" : "text-[#686A63]"
+                  }`}
+                >
                   Occupancy {r.occupancy_rate.toFixed(1)}% • Collection {r.collection_rate.toFixed(1)}%
                 </p>
-                <p className="mt-1 font-mono text-xs font-semibold text-[#1E7A56]">
+                <p
+                  className={`mt-1 font-mono text-xs font-semibold ${
+                    detail?.id === r.id ? "text-[#9FD13B]" : "text-[#2F5B12]"
+                  }`}
+                >
                   Week Collected: {formatINR(r.collected_amount)}
                 </p>
               </button>

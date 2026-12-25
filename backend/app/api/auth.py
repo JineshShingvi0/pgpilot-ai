@@ -15,6 +15,12 @@ from app.schemas.auth import (
     GoogleAuthRequest,
     GoogleAuthResponse,
     LoginRequest,
+    ParentConsentActionResponse,
+    ParentConsentApproveRequest,
+    ParentConsentDetailsResponse,
+    ParentConsentRejectRequest,
+    ParentConsentResendRequest,
+    ParentConsentResendResponse,
     RefreshRequest,
     RegisterRequest,
     StudentLookupResponse,
@@ -26,6 +32,9 @@ from app.services.auth_service import AuthService
 router = APIRouter(tags=["Auth"])
 
 _auth_ip_limit = rate_limit(bucket="auth", max_requests=10, window_seconds=60, scope="ip")
+_consent_resend_limit = rate_limit(
+    bucket="consent_resend", max_requests=3, window_seconds=60, scope="ip"
+)
 
 
 @router.get("/auth/config", response_model=AuthConfigResponse)
@@ -45,6 +54,58 @@ async def google_auth(
 ) -> GoogleAuthResponse:
     """Verify Google ID token server-side and sign in or complete verified registration."""
     return await AuthService.authenticate_google(db, payload)
+
+
+@router.get(
+    "/auth/parent-consent/verify",
+    response_model=ParentConsentDetailsResponse,
+    dependencies=[Depends(_auth_ip_limit)],
+)
+async def verify_parent_consent(
+    token: str = Query(min_length=20, max_length=256),
+    db: AsyncSession = Depends(get_db),
+) -> ParentConsentDetailsResponse:
+    """Validate one-time parental consent token and return minor's summary."""
+    return await AuthService.verify_parent_consent_token(db, token)
+
+
+@router.post(
+    "/auth/parent-consent/approve",
+    response_model=ParentConsentActionResponse,
+    dependencies=[Depends(_auth_ip_limit)],
+)
+async def approve_parent_consent(
+    payload: ParentConsentApproveRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ParentConsentActionResponse:
+    """Approve parental consent (with parent Gmail verification when Google Sign-In is active)."""
+    return await AuthService.approve_parent_consent(db, payload)
+
+
+@router.post(
+    "/auth/parent-consent/reject",
+    response_model=ParentConsentActionResponse,
+    dependencies=[Depends(_auth_ip_limit)],
+)
+async def reject_parent_consent(
+    payload: ParentConsentRejectRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ParentConsentActionResponse:
+    """Decline parental consent and keep minor's account inactive."""
+    return await AuthService.reject_parent_consent(db, payload.token)
+
+
+@router.post(
+    "/auth/parent-consent/resend",
+    response_model=ParentConsentResendResponse,
+    dependencies=[Depends(_consent_resend_limit)],
+)
+async def resend_parent_consent(
+    payload: ParentConsentResendRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ParentConsentResendResponse:
+    """Resend fresh 48h parental consent link to the parent's Gmail."""
+    return await AuthService.resend_parent_consent(db, payload)
 
 
 @router.post(

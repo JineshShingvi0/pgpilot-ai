@@ -173,17 +173,17 @@ export function InventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
             Multi-Property Inventory
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#171A18]">
-            Properties & Spatial Bed Matrix
+          <h1 className="mt-1 text-3xl font-bold text-[#141513]">
+            Properties &amp; Spatial Bed Matrix
           </h1>
         </div>
         <button
           type="button"
           onClick={() => setPropDrawer(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171A18] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#C85A32]"
+          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#DF7A47]"
         >
           <Plus className="h-4 w-4" />
           <span>Add PG Property</span>
@@ -245,31 +245,39 @@ export function InventoryPage() {
             {properties.map((p) => {
               const active = p.id === selectedId;
               return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setSelectedId(p.id)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${
-                    active
-                      ? "border-[#C85A32] bg-[#FDF2ED] shadow-sm"
-                      : "border-[#E4DDD0] bg-[#FFFDF9] hover:border-[#C8BFB0]"
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSelectedId(p.id)}
+                className={`w-full rounded-[20px] border p-4 text-left transition ${
+                  active
+                    ? "border-[#141513] bg-[#141513] text-white"
+                    : "border-[#E3E1D8] bg-[#FAF9F6] text-[#141513] hover:border-[#CBC8BC]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-bold">{p.name}</p>
+                    <p className={`text-xs ${active ? "text-white/75" : "text-[#686A63]"}`}>
+                      {p.area}, {p.city}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                      active ? "bg-white text-[#141513]" : "bg-[#141513] text-white"
+                    }`}
+                  >
+                    {p.occupied_beds}/{p.total_beds}
+                  </span>
+                </div>
+                <p
+                  className={`mt-2 text-[11px] font-semibold uppercase tracking-wider ${
+                    active ? "text-white/75" : "text-[#686A63]"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-[#171A18]">{p.name}</p>
-                      <p className="text-xs text-[#6B7069]">
-                        {p.area}, {p.city}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-[#171A18] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                      {p.occupied_beds}/{p.total_beds}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#6B7069]">
-                    {p.gender_type} • {p.vacant_beds} vacant
-                  </p>
-                </button>
+                  {p.gender_type} • {p.vacant_beds} vacant
+                </p>
+              </button>
               );
             })}
           </div>

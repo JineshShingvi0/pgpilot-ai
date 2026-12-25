@@ -153,6 +153,134 @@ async def test_auth_config_endpoint_hides_secrets(client: AsyncClient) -> None:
     assert "client_secret" not in str(data).lower()
 
 
+def test_age_calculation_and_parental_gmail_validation() -> None:
+    from datetime import date
+
+    from fastapi import HTTPException
+
+    from app.services.auth_service import _validate_age_and_parent, compute_age
+
+    # Exact 18th birthday boundary check
+    assert compute_age(date(2008, 12, 26), ref_date=date(2026, 12, 25)) == 17
+    assert compute_age(date(2008, 12, 25), ref_date=date(2026, 12, 25)) == 18
+
+    # Under 18 without parent_email must fail with 422
+    with pytest.raises(HTTPException) as exc1:
+        _validate_age_and_parent(date(2012, 5, 10), "minor@gmail.com", None)
+    assert exc1.value.status_code == 422
+
+    # Under 18 with non-Gmail parent email must fail with 422
+    with pytest.raises(HTTPException) as exc2:
+        _validate_age_and_parent(date(2012, 5, 10), "minor@gmail.com", "parent@yahoo.com")
+    assert exc2.value.status_code == 422
+
+    # Under 18 using own email as parent email must fail with 422
+    with pytest.raises(HTTPException) as exc3:
+        _validate_age_and_parent(date(2012, 5, 10), "minor@gmail.com", "minor@gmail.com")
+    assert exc3.value.status_code == 422
+
+    # Valid minor with distinct parent Gmail succeeds
+    age, is_minor, p_email = _validate_age_and_parent(
+        date(2012, 5, 10), "minor@gmail.com", "Parent.Guardian@Gmail.com"
+    )
+    assert age < 18
+    assert is_minor is True
+    assert p_email == "parent.guardian@gmail.com"
+
+
+def test_parental_consent_approve_requires_matching_parent_gmail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from app.schemas.auth import ParentConsentApproveRequest
+    from app.services.auth_service import AuthService, _hash_consent_token
+
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "123456-test.apps.googleusercontent.com")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+
+    raw_tok = "A" * 32
+    consent_obj = SimpleNamespace(
+        parent_email="parent@gmail.com",
+        status="pending",
+        expires_at=datetime(2099, 1, 1, tzinfo=UTC),
+        parent_full_name=None,
+        parent_google_sub=None,
+        responded_at=None,
+    )
+    minor_obj = SimpleNamespace(
+        full_name="Minor Student",
+        consent_status="pending_parent_consent",
+        age_verified=False,
+        is_active=False,
+    )
+
+    class FakeResult:
+        def first(self):
+            return (consent_obj, minor_obj)
+
+    fake_db = AsyncMock()
+    fake_db.execute.return_value = FakeResult()
+
+    import asyncio
+
+    # Wrong parent Google email must be rejected (403)
+    with patch(
+        "app.core.security.google_id_token.verify_oauth2_token",
+        return_value={
+            "iss": "https://accounts.google.com",
+            "sub": "other_sub",
+            "email": "minor@gmail.com",
+            "name": "Minor",
+            "email_verified": True,
+        },
+    ):
+        with pytest.raises(HTTPException) as exc_bad:
+            asyncio.run(
+                AuthService.approve_parent_consent(
+                    fake_db,
+                    ParentConsentApproveRequest(
+                        token=raw_tok,
+                        parent_full_name="Fake Parent",
+                        agreed=True,
+                        parent_google_id_token="B" * 32,
+                    ),
+                )
+            )
+        assert exc_bad.value.status_code == 403
+
+    # Matching parent Gmail succeeds and activates minor account
+    with patch(
+        "app.core.security.google_id_token.verify_oauth2_token",
+        return_value={
+            "iss": "https://accounts.google.com",
+            "sub": "parent_sub_1",
+            "email": "parent@gmail.com",
+            "name": "Parent Name",
+            "email_verified": True,
+        },
+    ):
+        res = asyncio.run(
+            AuthService.approve_parent_consent(
+                fake_db,
+                ParentConsentApproveRequest(
+                    token=raw_tok,
+                    parent_full_name="Parent Name",
+                    agreed=True,
+                    parent_google_id_token="C" * 32,
+                ),
+            )
+        )
+        assert res.status == "approved"
+        assert minor_obj.is_active is True
+        assert minor_obj.age_verified is True
+        assert _hash_consent_token(raw_tok) != raw_tok
+
+
 def test_jwt_type_confusion_and_alg_none_rejected() -> None:
     uid = str(uuid.uuid4())
     access_tok, _, _ = create_access_token(uid, "owner")

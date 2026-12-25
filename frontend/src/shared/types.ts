@@ -1,5 +1,11 @@
 export type UserRole = "owner" | "student";
 
+export type ConsentStatus =
+  | "not_required"
+  | "pending_parent_consent"
+  | "approved"
+  | "rejected";
+
 export interface UserProfile {
   id: string;
   full_name: string;
@@ -8,8 +14,22 @@ export interface UserProfile {
   role: UserRole;
   auth_provider?: "local" | "google";
   email_verified?: boolean;
+  is_minor?: boolean;
+  age_verified?: boolean;
+  consent_status?: ConsentStatus;
   is_active: boolean;
   created_at: string;
+}
+
+export interface AuthTokenResponse {
+  user: UserProfile;
+  requires_parent_consent?: boolean;
+  parent_email_masked?: string | null;
+  consent_email_sent?: boolean;
+  access_token?: string | null;
+  refresh_token?: string | null;
+  token_type: "bearer";
+  expires_in?: number | null;
 }
 
 export interface AuthConfigResponse {
@@ -20,6 +40,9 @@ export interface AuthConfigResponse {
 
 export interface GoogleAuthResponse {
   requires_onboarding: boolean;
+  requires_parent_consent?: boolean;
+  consent_email_sent?: boolean;
+  parent_email_masked?: string | null;
   email?: string | null;
   full_name?: string | null;
   user?: UserProfile | null;
@@ -29,12 +52,25 @@ export interface GoogleAuthResponse {
   expires_in?: number | null;
 }
 
-export interface AuthTokenResponse {
-  user: UserProfile;
-  access_token: string;
-  refresh_token: string;
-  token_type: "bearer";
-  expires_in: number;
+export interface ParentConsentDetailsResponse {
+  minor_full_name: string;
+  minor_email_masked: string;
+  minor_role: UserRole;
+  minor_age: number;
+  parent_email_masked: string;
+  google_verification_required: boolean;
+  expires_at: string;
+}
+
+export interface ParentConsentActionResponse {
+  status: "approved" | "rejected";
+  message: string;
+}
+
+export interface ParentConsentResendResponse {
+  email_sent: boolean;
+  parent_email_masked: string;
+  message: string;
 }
 
 export interface PaginatedResponse<T> {

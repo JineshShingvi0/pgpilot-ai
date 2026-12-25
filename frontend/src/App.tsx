@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { LoginPage, RegisterPage } from "./auth/AuthPages";
+import { ParentConsentPage } from "./auth/ParentConsentPage";
 import { AICopilotPage } from "./owner/AICopilotPage";
 import { AlertsPage } from "./owner/AlertsPage";
 import { ComplaintsPage } from "./owner/ComplaintsPage";
@@ -31,6 +32,7 @@ export function App() {
           <Route path="/" element={<HomeRedirect />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/parent-consent" element={<ParentConsentPage />} />
 
           {/* Owner Command Routes */}
           <Route

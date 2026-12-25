@@ -109,11 +109,11 @@ export function ComplaintsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
-          Maintenance Ops
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+          Maintenance Signals
         </p>
-        <h1 className="mt-1 text-2xl font-extrabold text-[#171A18]">
-          Complaints & Per-Room History
+        <h1 className="mt-1 text-3xl font-bold text-[#141513]">
+          Complaints &amp; Per-Room History
         </h1>
       </div>
 

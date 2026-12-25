@@ -79,6 +79,14 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     ALLOW_PASSWORD_REGISTRATION: bool = True
 
+    # Parental Gmail Consent (SMTP)
+    FRONTEND_BASE_URL: str = "http://localhost:5173"
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: SecretStr | None = None
+    SMTP_FROM_EMAIL: str = ""
+
     # AI Operations Copilot (Google GenAI SDK)
     GEMINI_API_KEY: SecretStr | None = None
     GEMINI_MODEL: str = "gemini-2.5-flash"

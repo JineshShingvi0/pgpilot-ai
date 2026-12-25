@@ -63,7 +63,7 @@ export function AICopilotPage() {
       <ToastBanner message={error} onDismiss={() => setError(null)} />
 
       {/* Prompt Input Card */}
-      <section className="rounded-3xl border border-[#DFD7C8] bg-[#14211D] p-6 text-[#F6F3EC]">
+      <section className="signal-grad-slate rounded-[24px] p-6">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
           <input
             type="text"
@@ -73,12 +73,12 @@ export function AICopilotPage() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about upcoming vacancies by area, overdue rent, or high-complaint rooms..."
-            className="flex-1 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white placeholder-[#98A69F] outline-none focus:border-[#E37C54]"
+            className="flex-1 rounded-full border border-white/25 bg-white/15 px-5 py-3 text-sm text-white placeholder-white/75 outline-none focus:border-white"
           />
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#C85A32] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#AE4A26] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141513] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             <span>{loading ? "Querying DB..." : "Ask Copilot"}</span>
@@ -93,7 +93,7 @@ export function AICopilotPage() {
                 type="button"
                 disabled={loading}
                 onClick={() => void askQuestion(s)}
-                className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-[#DDE3DF] transition hover:border-[#E37C54] hover:bg-white/10"
+                className="rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs text-white transition hover:bg-white/25"
               >
                 {s}
               </button>

@@ -1,42 +1,42 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 
-const BADGE_STYLES: Record<string, string> = {
-  // Occupancy & Tenancies
-  vacant: "bg-[#E7F4ED] text-[#156243] border-[#BBE0CD]",
-  occupied: "bg-[#171A18] text-[#F6F3EC] border-[#171A18]",
-  reserved: "bg-[#FEF4E4] text-[#9A5B13] border-[#F4D9A6]",
-  maintenance: "bg-[#FBEAE5] text-[#A4381A] border-[#F0C0B2]",
-  active: "bg-[#E7F4ED] text-[#156243] border-[#BBE0CD]",
-  notice_period: "bg-[#FEF4E4] text-[#9A5B13] border-[#F4D9A6]",
-  moved_out: "bg-[#EDEAE2] text-[#5B605B] border-[#D8D1C4]",
-  // Billing
-  paid: "bg-[#E7F4ED] text-[#156243] border-[#BBE0CD]",
-  captured: "bg-[#E7F4ED] text-[#156243] border-[#BBE0CD]",
-  pending: "bg-[#FEF4E4] text-[#9A5B13] border-[#F4D9A6]",
-  partial: "bg-[#E9F1FA] text-[#1C4E80] border-[#BDD6F0]",
-  overdue: "bg-[#FBEAE5] text-[#A4381A] border-[#F0C0B2]",
-  waived: "bg-[#EDEAE2] text-[#5B605B] border-[#D8D1C4]",
-  // Complaints
-  open: "bg-[#FBEAE5] text-[#A4381A] border-[#F0C0B2]",
-  in_progress: "bg-[#FEF4E4] text-[#9A5B13] border-[#F4D9A6]",
-  resolved: "bg-[#E7F4ED] text-[#156243] border-[#BBE0CD]",
-  // Urgency & Alerts
-  critical: "bg-[#8F1D14] text-[#FFFDF9] border-[#8F1D14]",
-  high: "bg-[#FBEAE5] text-[#A4381A] border-[#F0C0B2]",
-  medium: "bg-[#FEF4E4] text-[#9A5B13] border-[#F4D9A6]",
-  low: "bg-[#EDEAE2] text-[#525852] border-[#D8D1C4]",
-  acknowledged: "bg-[#E9F1FA] text-[#1C4E80] border-[#BDD6F0]",
+const BADGE_STYLES: Record<string, { chip: string; dot: string }> = {
+  vacant: { chip: "bg-[#EEF7E2] text-[#2F5B12] border-[#CDE5AF]", dot: "bg-[#7BB62D]" },
+  occupied: { chip: "bg-[#141513] text-[#FAF9F6] border-[#141513]", dot: "bg-[#9FD13B]" },
+  reserved: { chip: "bg-[#FDF3E7] text-[#945418] border-[#F0D1AD]", dot: "bg-[#D98B5F]" },
+  maintenance: { chip: "bg-[#FCEAEF] text-[#9F2643] border-[#F2BDCA]", dot: "bg-[#EB5F7B]" },
+  active: { chip: "bg-[#EEF7E2] text-[#2F5B12] border-[#CDE5AF]", dot: "bg-[#7BB62D]" },
+  notice_period: { chip: "bg-[#FDF3E7] text-[#945418] border-[#F0D1AD]", dot: "bg-[#D98B5F]" },
+  moved_out: { chip: "bg-[#ECEAE3] text-[#5B5D56] border-[#D8D5CB]", dot: "bg-[#8E9189]" },
+  paid: { chip: "bg-[#EEF7E2] text-[#2F5B12] border-[#CDE5AF]", dot: "bg-[#7BB62D]" },
+  captured: { chip: "bg-[#EEF7E2] text-[#2F5B12] border-[#CDE5AF]", dot: "bg-[#7BB62D]" },
+  pending: { chip: "bg-[#FDF3E7] text-[#945418] border-[#F0D1AD]", dot: "bg-[#D98B5F]" },
+  partial: { chip: "bg-[#EBF2FA] text-[#1C4D82] border-[#C3D8EF]", dot: "bg-[#3B82F6]" },
+  overdue: { chip: "bg-[#FCEAEF] text-[#9F2643] border-[#F2BDCA]", dot: "bg-[#EB5F7B]" },
+  waived: { chip: "bg-[#ECEAE3] text-[#5B5D56] border-[#D8D5CB]", dot: "bg-[#8E9189]" },
+  open: { chip: "bg-[#FCEAEF] text-[#9F2643] border-[#F2BDCA]", dot: "bg-[#EB5F7B]" },
+  in_progress: { chip: "bg-[#FDF3E7] text-[#945418] border-[#F0D1AD]", dot: "bg-[#D98B5F]" },
+  resolved: { chip: "bg-[#EEF7E2] text-[#2F5B12] border-[#CDE5AF]", dot: "bg-[#7BB62D]" },
+  critical: { chip: "bg-[#9F2643] text-[#FFFFFF] border-[#9F2643]", dot: "bg-[#FFFFFF]" },
+  high: { chip: "bg-[#FCEAEF] text-[#9F2643] border-[#F2BDCA]", dot: "bg-[#EB5F7B]" },
+  medium: { chip: "bg-[#FDF3E7] text-[#945418] border-[#F0D1AD]", dot: "bg-[#D98B5F]" },
+  low: { chip: "bg-[#ECEAE3] text-[#5B5D56] border-[#D8D5CB]", dot: "bg-[#8E9189]" },
+  acknowledged: { chip: "bg-[#EBF2FA] text-[#1C4D82] border-[#C3D8EF]", dot: "bg-[#3B82F6]" },
 };
 
 export function StatusBadge({ value, label }: { value: string; label?: string }) {
-  const cls = BADGE_STYLES[value] ?? "bg-[#EDEAE2] text-[#525852] border-[#D8D1C4]";
+  const style = BADGE_STYLES[value] ?? {
+    chip: "bg-[#ECEAE3] text-[#5B5D56] border-[#D8D5CB]",
+    dot: "bg-[#8E9189]",
+  };
   const text = (label ?? value).replace(/_/g, " ");
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${style.chip}`}
     >
-      {text}
+      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+      <span>{text}</span>
     </span>
   );
 }
@@ -61,29 +61,34 @@ export function StatTile({
   label,
   value,
   hint,
+  delta,
   accent = "default",
 }: {
   label: string;
   value: string;
   hint?: string;
+  delta?: string;
   accent?: "default" | "terracotta" | "sage" | "amber";
 }) {
-  const bar =
+  const dotColor =
     accent === "terracotta"
-      ? "bg-[#C85A32]"
+      ? "bg-[#EB5F7B]"
       : accent === "sage"
-        ? "bg-[#1E7A56]"
+        ? "bg-[#9FD13B]"
         : accent === "amber"
-          ? "bg-[#D9822B]"
-          : "bg-[#171A18]";
+          ? "bg-[#D98B5F]"
+          : "bg-[#141513]";
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5 shadow-[0_1px_0_rgba(23,26,24,0.04)]">
-      <div className={`absolute left-0 top-0 h-full w-1 ${bar}`} />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7069]">
-        {label}
-      </p>
-      <p className="mt-2 font-mono text-2xl font-semibold text-[#171A18] tabular-nums">{value}</p>
-      {hint && <p className="mt-1.5 text-xs text-[#6B7069]">{hint}</p>}
+    <div className="flex min-h-[126px] flex-col justify-between rounded-[20px] border border-[#E3E1D8] bg-[#FAF9F6] p-4 transition hover:border-[#CBC8BC]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-[#686A63]">{label}</span>
+        <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+      </div>
+      <p className="font-dot mt-2 text-3xl text-[#141513]">{value}</p>
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#686A63]">
+        <span className="truncate">{hint ?? ""}</span>
+        {delta && <span className="font-mono font-semibold text-[#141513]">{delta}</span>}
+      </div>
     </div>
   );
 }
@@ -103,17 +108,17 @@ export function SlideDrawer({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#171A18]/45 backdrop-blur-[2px]">
-      <div className="flex h-full w-full max-w-xl flex-col border-l border-[#E4DDD0] bg-[#FFFDF9] shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#E4DDD0] px-6 py-5">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#141513]/45 backdrop-blur-[3px]">
+      <div className="flex h-full w-full max-w-xl flex-col border-l border-[#E3E1D8] bg-[#FAF9F6] shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[#E3E1D8] px-6 py-5">
           <div>
-            <h3 className="text-lg font-bold text-[#171A18]">{title}</h3>
-            {subtitle && <p className="mt-0.5 text-xs text-[#6B7069]">{subtitle}</p>}
+            <h3 className="text-lg font-bold text-[#141513]">{title}</h3>
+            {subtitle && <p className="mt-0.5 text-xs text-[#686A63]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[#E4DDD0] p-2 text-[#525852] transition hover:bg-[#F6F3EC]"
+            className="rounded-full border border-[#E3E1D8] bg-white p-2 text-[#686A63] transition hover:bg-[#F2F1EC] hover:text-[#141513]"
             aria-label="Close drawer"
           >
             <X className="h-4 w-4" />
@@ -137,12 +142,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D6CEC0] bg-[#FFFDF9]/70 px-6 py-12 text-center">
-      <div className="mb-3 rounded-2xl border border-[#E4DDD0] bg-[#F6F3EC] p-3 text-[#C85A32]">
+    <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-[#D3D0C4] bg-[#FAF9F6] px-6 py-12 text-center">
+      <div className="mb-3 rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] p-3 text-[#141513]">
         {icon}
       </div>
-      <h4 className="text-base font-bold text-[#171A18]">{title}</h4>
-      <p className="mt-1 max-w-md text-sm text-[#6B7069]">{description}</p>
+      <h4 className="text-base font-bold text-[#141513]">{title}</h4>
+      <p className="mt-1 max-w-md text-sm text-[#686A63]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -160,11 +165,11 @@ export function ToastBanner({
   if (!message) return null;
   const styles =
     kind === "success"
-      ? "border-[#BBE0CD] bg-[#E7F4ED] text-[#156243]"
-      : "border-[#F0C0B2] bg-[#FBEAE5] text-[#A4381A]";
+      ? "border-[#CDE5AF] bg-[#EEF7E2] text-[#2F5B12]"
+      : "border-[#F2BDCA] bg-[#FCEAEF] text-[#9F2643]";
   return (
     <div
-      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-medium ${styles}`}
+      className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-medium ${styles}`}
     >
       <span>{message}</span>
       {onDismiss && (

@@ -92,12 +92,12 @@ export function StudentComplaintsPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Left: 1-Screen Visual Reporter */}
-      <section className="rounded-3xl border border-[#E4DDD0] bg-[#FFFDF9] p-6 lg:col-span-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
-          Quick Report
+      <section className="rounded-[24px] border border-[#E3E1D8] bg-[#FAF9F6] p-6 lg:col-span-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+          Quick Signal Report
         </p>
-        <h1 className="mt-1 text-xl font-bold text-[#171A18]">Log Maintenance Issue</h1>
-        <p className="mt-1 text-xs text-[#6B7069]">
+        <h1 className="mt-1 text-2xl font-bold text-[#141513]">Log Maintenance Issue</h1>
+        <p className="mt-1 text-xs text-[#686A63]">
           Automatically routed to your assigned PG room and owner team.
         </p>
 
@@ -118,10 +118,10 @@ export function StudentComplaintsPage() {
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2.5 text-[11px] font-semibold transition ${
+                    className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-2.5 text-[11px] font-semibold transition ${
                       active
-                        ? "border-[#C85A32] bg-[#FDF2ED] text-[#C85A32]"
-                        : "border-[#E4DDD0] bg-[#FBF9F4] text-[#525852] hover:border-[#C8BFB0]"
+                        ? "border-[#141513] bg-[#141513] text-white"
+                        : "border-[#E3E1D8] bg-white text-[#686A63] hover:border-[#141513]"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -189,7 +189,7 @@ export function StudentComplaintsPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-[#C85A32] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#AE4A26] disabled:opacity-60"
+            className="w-full rounded-full bg-[#141513] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
           >
             {submitting ? "Submitting..." : "Submit Complaint"}
           </button>
