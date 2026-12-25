@@ -50,12 +50,12 @@ export function AICopilotPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#C85A32]">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#2BE39B]">
           <Sparkles className="h-3.5 w-3.5" />
           <span>Read-Only SQL Grounded AI</span>
         </div>
-        <h1 className="mt-1 text-2xl font-extrabold text-[#171A18]">AI Operations Copilot</h1>
-        <p className="mt-1 text-xs text-[#6B7069]">
+        <h1 className="mt-1 text-2xl font-extrabold text-[#F4F5F7]">AI Operations Copilot</h1>
+        <p className="mt-1 text-xs text-[#8A909E]">
           Every answer is computed strictly from live PostgreSQL queries scoped to your portfolio.
         </p>
       </div>
@@ -63,7 +63,7 @@ export function AICopilotPage() {
       <ToastBanner message={error} onDismiss={() => setError(null)} />
 
       {/* Prompt Input Card */}
-      <section className="signal-grad-slate rounded-[24px] p-6">
+      <section className="rounded-2xl border border-[#8B7CFF]/30 bg-[#11131A] p-6">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
           <input
             type="text"
@@ -73,12 +73,12 @@ export function AICopilotPage() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about upcoming vacancies by area, overdue rent, or high-complaint rooms..."
-            className="flex-1 rounded-full border border-white/25 bg-white/15 px-5 py-3 text-sm text-white placeholder-white/75 outline-none focus:border-white"
+            className="flex-1 rounded-full border border-white/[0.1] bg-[#171A23] px-5 py-3 text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
           />
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141513] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2BE39B] px-6 py-3 text-sm font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             <span>{loading ? "Querying DB..." : "Ask Copilot"}</span>
@@ -93,7 +93,7 @@ export function AICopilotPage() {
                 type="button"
                 disabled={loading}
                 onClick={() => void askQuestion(s)}
-                className="rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs text-white transition hover:bg-white/25"
+                className="rounded-full border border-white/[0.1] bg-[#171A23] px-3.5 py-1.5 text-xs text-[#F4F5F7] transition hover:border-[#2BE39B]/50 hover:text-[#2BE39B]"
               >
                 {s}
               </button>
@@ -107,32 +107,32 @@ export function AICopilotPage() {
         {history.map((turn, idx) => (
           <article
             key={idx}
-            className="rounded-3xl border border-[#E4DDD0] bg-[#FFFDF9] p-6 shadow-sm"
+            className="rounded-3xl border border-white/[0.08] bg-[#11131A] p-6 shadow-sm"
           >
-            <p className="text-xs font-bold uppercase tracking-wider text-[#C85A32]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#2BE39B]">
               Your Question
             </p>
-            <h2 className="mt-1 text-base font-bold text-[#171A18]">{turn.question}</h2>
+            <h2 className="mt-1 text-base font-bold text-[#F4F5F7]">{turn.question}</h2>
 
-            <div className="mt-4 flex items-start gap-3 rounded-2xl bg-[#F6F3EC] p-4">
-              <div className="mt-0.5 rounded-xl bg-[#14211D] p-2 text-[#E37C54]">
+            <div className="mt-4 flex items-start gap-3 rounded-2xl bg-[#171A23] p-4">
+              <div className="mt-0.5 rounded-xl bg-[#14211D] p-2 text-[#2BE39B]">
                 <Bot className="h-4 w-4" />
               </div>
-              <p className="text-sm leading-relaxed text-[#171A18]">{turn.response.answer}</p>
+              <p className="text-sm leading-relaxed text-[#F4F5F7]">{turn.response.answer}</p>
             </div>
 
             {/* Grounded Live SQL Evidence */}
-            <div className="mt-5 border-t border-[#EAE3D7] pt-4">
+            <div className="mt-5 border-t border-white/[0.08] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#525852]">
-                  <Database className="h-3.5 w-3.5 text-[#1E7A56]" />
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B4BAC6]">
+                  <Database className="h-3.5 w-3.5 text-[#2BE39B]" />
                   <span>Grounded SQL Datasets</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {turn.response.queries_executed.map((qName) => (
                     <span
                       key={qName}
-                      className="rounded-full bg-[#E7F4ED] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#156243]"
+                      className="rounded-full bg-[#2BE39B]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2BE39B]"
                     >
                       {qName}
                     </span>
@@ -149,18 +149,18 @@ export function AICopilotPage() {
                   return (
                     <div
                       key={datasetName}
-                      className="rounded-2xl border border-[#E4DDD0] bg-[#FBF9F4] p-4"
+                      className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4"
                     >
-                      <p className="font-mono text-xs font-bold text-[#171A18]">
+                      <p className="font-mono text-xs font-bold text-[#F4F5F7]">
                         {datasetName} ({rowList.length} row{rowList.length === 1 ? "" : "s"})
                       </p>
                       {rowList.length === 0 ? (
-                        <p className="mt-1 text-xs text-[#6B7069]">No matching records.</p>
+                        <p className="mt-1 text-xs text-[#8A909E]">No matching records.</p>
                       ) : (
                         <div className="mt-2 overflow-x-auto">
                           <table className="w-full text-left text-xs">
                             <thead>
-                              <tr className="border-b border-[#E4DDD0] text-[#6B7069]">
+                              <tr className="border-b border-white/[0.08] text-[#8A909E]">
                                 {cols.map((c) => (
                                   <th key={c} className="pb-1.5 pr-3 font-semibold">
                                     {c}
@@ -168,11 +168,11 @@ export function AICopilotPage() {
                                 ))}
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#EFE9DE]">
+                            <tbody className="divide-y divide-white/[0.06]">
                               {rowList.slice(0, 15).map((r, rIdx) => (
                                 <tr key={rIdx}>
                                   {cols.map((c) => (
-                                    <td key={c} className="py-1.5 pr-3 font-mono text-[#171A18]">
+                                    <td key={c} className="py-1.5 pr-3 font-mono text-[#F4F5F7]">
                                       {r[c] === null || r[c] === undefined ? "—" : String(r[c])}
                                     </td>
                                   ))}
@@ -187,7 +187,7 @@ export function AICopilotPage() {
                 })}
               </div>
 
-              <p className="mt-3 text-right text-[11px] text-[#6B7069]">
+              <p className="mt-3 text-right text-[11px] text-[#8A909E]">
                 Generated {formatDate(turn.response.generated_at)}
               </p>
             </div>

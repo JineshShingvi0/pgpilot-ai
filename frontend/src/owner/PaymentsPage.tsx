@@ -115,17 +115,17 @@ export function PaymentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A909E]">
             Collections &amp; Ledger
           </p>
-          <h1 className="mt-1 text-3xl font-bold text-[#141513]">
+          <h1 className="mt-1 text-3xl font-bold text-[#F4F5F7]">
             Rent Ledger &amp; Payment Receipts
           </h1>
         </div>
         <button
           type="button"
           onClick={() => void handleGenerateMonthlyRent()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47]"
+          className="inline-flex items-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
         >
           <CalendarPlus className="h-4 w-4" />
           <span>Generate This Month&apos;s Rent</span>
@@ -152,8 +152,8 @@ export function PaymentsPage() {
             }}
             className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
               statusFilter === f.val
-                ? "border-[#141513] bg-[#141513] text-white"
-                : "border-[#E3E1D8] bg-[#FAF9F6] text-[#686A63]"
+                ? "border-[#2BE39B] bg-[#2BE39B] text-[#090A0E]"
+                : "border-white/[0.08] bg-[#11131A] text-[#8A909E]"
             }`}
           >
             {f.label}
@@ -162,17 +162,17 @@ export function PaymentsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#6B7069]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-8 text-center text-sm text-[#8A909E]">
           Loading ledger...
         </div>
       ) : (
         <>
-          <section className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5">
-            <h2 className="text-base font-bold text-[#171A18]">Rent & Deposit Invoices</h2>
+          <section className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-5">
+            <h2 className="text-base font-bold text-[#F4F5F7]">Rent & Deposit Invoices</h2>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E4DDD0] text-[11px] uppercase tracking-wider text-[#6B7069]">
+                  <tr className="border-b border-white/[0.08] text-[11px] uppercase tracking-wider text-[#8A909E]">
                     <th className="pb-2.5">Resident</th>
                     <th className="pb-2.5">Unit</th>
                     <th className="pb-2.5">Type</th>
@@ -182,18 +182,18 @@ export function PaymentsPage() {
                     <th className="pb-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFE9DE]">
+                <tbody className="divide-y divide-white/[0.06]">
                   {ledgers.map((item) => (
                     <tr key={item.id}>
-                      <td className="py-3 font-semibold text-[#171A18]">{item.student_name}</td>
-                      <td className="py-3 text-xs text-[#6B7069]">
+                      <td className="py-3 font-semibold text-[#F4F5F7]">{item.student_name}</td>
+                      <td className="py-3 text-xs text-[#8A909E]">
                         {item.property_name} • R{item.room_number}/{item.bed_label}
                       </td>
-                      <td className="py-3 capitalize text-xs text-[#525852]">
+                      <td className="py-3 capitalize text-xs text-[#B4BAC6]">
                         {item.charge_type.replace(/_/g, " ")}
                       </td>
-                      <td className="py-3 text-xs text-[#525852]">{formatDate(item.due_date)}</td>
-                      <td className="py-3 font-mono font-bold text-[#171A18] tabular-nums">
+                      <td className="py-3 text-xs text-[#B4BAC6]">{formatDate(item.due_date)}</td>
+                      <td className="py-3 font-mono font-bold text-[#F4F5F7] tabular-nums">
                         {formatINR(item.balance_due)}
                       </td>
                       <td className="py-3">
@@ -212,9 +212,9 @@ export function PaymentsPage() {
                                 notes: "",
                               });
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-1.5 text-xs font-semibold text-[#171A18] hover:border-[#C85A32]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-[#171A23] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:border-[#2BE39B]"
                           >
-                            <IndianRupee className="h-3 w-3 text-[#C85A32]" />
+                            <IndianRupee className="h-3 w-3 text-[#2BE39B]" />
                             <span>Record Offline</span>
                           </button>
                         )}
@@ -226,12 +226,12 @@ export function PaymentsPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5">
-            <h2 className="text-base font-bold text-[#171A18]">Recent Verified Payments</h2>
+          <section className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-5">
+            <h2 className="text-base font-bold text-[#F4F5F7]">Recent Verified Payments</h2>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E4DDD0] text-[11px] uppercase tracking-wider text-[#6B7069]">
+                  <tr className="border-b border-white/[0.08] text-[11px] uppercase tracking-wider text-[#8A909E]">
                     <th className="pb-2.5">Paid At</th>
                     <th className="pb-2.5">Receipt</th>
                     <th className="pb-2.5">Method</th>
@@ -239,26 +239,26 @@ export function PaymentsPage() {
                     <th className="pb-2.5 text-right">View</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFE9DE]">
+                <tbody className="divide-y divide-white/[0.06]">
                   {payments.map((p) => (
                     <tr key={p.id}>
-                      <td className="py-3 text-xs text-[#525852]">{formatDate(p.paid_at)}</td>
-                      <td className="py-3 font-mono text-xs font-semibold text-[#171A18]">
+                      <td className="py-3 text-xs text-[#B4BAC6]">{formatDate(p.paid_at)}</td>
+                      <td className="py-3 font-mono text-xs font-semibold text-[#F4F5F7]">
                         {p.receipt_number ?? "—"}
                       </td>
-                      <td className="py-3 uppercase text-xs text-[#525852]">
+                      <td className="py-3 uppercase text-xs text-[#B4BAC6]">
                         {p.payment_method.replace(/_/g, " ")}
                       </td>
-                      <td className="py-3 font-mono font-semibold text-[#1E7A56] tabular-nums">
+                      <td className="py-3 font-mono font-semibold text-[#2BE39B] tabular-nums">
                         {formatINR(p.amount)}
                       </td>
                       <td className="py-3 text-right">
                         <button
                           type="button"
                           onClick={() => void openReceipt(p.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#DDD5C7] px-3 py-1.5 text-xs font-semibold text-[#171A18] hover:bg-[#F6F3EC]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:bg-[#171A23]"
                         >
-                          <Receipt className="h-3.5 w-3.5 text-[#C85A32]" />
+                          <Receipt className="h-3.5 w-3.5 text-[#2BE39B]" />
                           <span>Receipt</span>
                         </button>
                       </td>
@@ -279,7 +279,7 @@ export function PaymentsPage() {
       >
         <form onSubmit={handleManualPayment} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#525852]">Amount (₹)</label>
+            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">Amount (₹)</label>
             <input
               type="number"
               required
@@ -288,11 +288,11 @@ export function PaymentsPage() {
               step="0.01"
               value={manualForm.amount}
               onChange={(e) => setManualForm((f) => ({ ...f, amount: e.target.value }))}
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-4 py-2.5 font-mono text-sm"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 font-mono text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#525852]">Method</label>
+            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">Method</label>
             <select
               value={manualForm.payment_method}
               onChange={(e) =>
@@ -301,7 +301,7 @@ export function PaymentsPage() {
                   payment_method: e.target.value as "cash" | "upi_manual" | "bank_transfer",
                 }))
               }
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-4 py-2.5 text-sm"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm"
             >
               <option value="upi_manual">UPI (Direct)</option>
               <option value="cash">Cash</option>
@@ -313,18 +313,18 @@ export function PaymentsPage() {
             placeholder="Reference / UTR Number (optional)"
             value={manualForm.reference_number}
             onChange={(e) => setManualForm((f) => ({ ...f, reference_number: e.target.value }))}
-            className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-4 py-2.5 text-sm"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm"
           />
           <textarea
             rows={2}
             placeholder="Notes (optional)"
             value={manualForm.notes}
             onChange={(e) => setManualForm((f) => ({ ...f, notes: e.target.value }))}
-            className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-4 py-2.5 text-sm"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#C85A32] px-5 py-3 text-sm font-semibold text-white hover:bg-[#AE4A26]"
+            className="w-full rounded-xl bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] hover:bg-[#52F27A]"
           >
             Confirm Payment & Issue Receipt
           </button>

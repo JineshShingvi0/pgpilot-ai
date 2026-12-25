@@ -214,9 +214,9 @@ export function ProtectedRoute({
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F2F1EC]">
-        <div className="rounded-2xl border border-[#E3E1D8] bg-[#FAF9F6] px-6 py-4 text-sm font-medium text-[#686A63]">
-          Verifying session signals...
+      <div className="flex min-h-screen items-center justify-center bg-[#090A0E]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] px-6 py-4 text-sm font-medium text-[#8A909E]">
+          Verifying Obsidian Command session...
         </div>
       </div>
     );

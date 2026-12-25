@@ -1,17 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-dot: "DotGothic16", "JetBrains Mono", monospace;
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #f2f1ec;
-    color: #141513;
+    background-color: #090a0e;
+    color: #f4f5f7;
+    font-variant-numeric: tabular-nums;
   }
 
   h1,
@@ -19,46 +23,30 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
   }
-}
-
-.font-dot {
-  font-family: var(--font-dot);
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile Signal Matrix atmospheric gradient cards (Direction A) */
-.signal-grad-amber {
-  background: linear-gradient(145deg, #c2cbc7 0%, #d5bca8 38%, #df7a47 100%);
-  color: #ffffff;
-}
-
-.signal-grad-slate {
-  background: radial-gradient(circle at 65% 40%, #98a09a 0%, #6d7674 52%, #4a5251 100%);
-  color: #ffffff;
-}
-
-.signal-grad-rose {
-  background: linear-gradient(145deg, #cf5d67 0%, #e46181 55%, #ee92a7 100%);
-  color: #ffffff;
-}
-
-.signal-grad-olive {
-  background: linear-gradient(135deg, #5d675e 0%, #7d815a 55%, #b19550 100%);
-  color: #ffffff;
+.obsidian-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 @media print {
   .no-print {
     display: none !important;
   }
+  html {
+    color-scheme: light !important;
+  }
   body {
     background: #ffffff !important;
+    color: #090a0e !important;
   }
 }

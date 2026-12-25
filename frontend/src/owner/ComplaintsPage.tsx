@@ -109,10 +109,10 @@ export function ComplaintsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A909E]">
           Maintenance Signals
         </p>
-        <h1 className="mt-1 text-3xl font-bold text-[#141513]">
+        <h1 className="mt-1 text-3xl font-bold text-[#F4F5F7]">
           Complaints &amp; Per-Room History
         </h1>
       </div>
@@ -129,18 +129,18 @@ export function ComplaintsPage() {
           className="flex min-w-[260px] flex-1 gap-2"
         >
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#6B7069]" />
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8A909E]" />
             <input
               type="text"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="Search complaints by keyword, category, or room..."
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FFFDF9] py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#C85A32]"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#11131A] py-2.5 pl-10 pr-4 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
             />
           </div>
           <button
             type="submit"
-            className="rounded-xl border border-[#DDD5C7] bg-[#FFFDF9] px-4 py-2 text-xs font-semibold"
+            className="rounded-xl border border-white/[0.1] bg-[#11131A] px-4 py-2 text-xs font-semibold"
           >
             Search
           </button>
@@ -162,8 +162,8 @@ export function ComplaintsPage() {
               }}
               className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                 statusFilter === tab.val
-                  ? "border-[#171A18] bg-[#171A18] text-white"
-                  : "border-[#DDD5C7] bg-[#FFFDF9] text-[#525852]"
+                  ? "border-[#2BE39B] bg-[#2BE39B] text-[#090A0E]"
+                  : "border-white/[0.1] bg-[#11131A] text-[#B4BAC6]"
               }`}
             >
               {tab.label}
@@ -173,7 +173,7 @@ export function ComplaintsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#6B7069]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-8 text-center text-sm text-[#8A909E]">
           Loading complaints...
         </div>
       ) : items.length === 0 ? (
@@ -187,22 +187,22 @@ export function ComplaintsPage() {
           {items.map((cmp) => (
             <div
               key={cmp.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5"
+              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#11131A] p-5"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge value={cmp.status} />
                   <StatusBadge value={cmp.priority} />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#6B7069]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8A909E]">
                     {cmp.category}
                   </span>
-                  <span className="text-xs text-[#6B7069]">
+                  <span className="text-xs text-[#8A909E]">
                     • {cmp.property_name} Room {cmp.room_number}
                   </span>
                 </div>
-                <h3 className="mt-2 text-base font-bold text-[#171A18]">{cmp.title}</h3>
-                <p className="mt-1 text-sm text-[#525852]">{cmp.description}</p>
-                <p className="mt-2 text-xs text-[#6B7069]">
+                <h3 className="mt-2 text-base font-bold text-[#F4F5F7]">{cmp.title}</h3>
+                <p className="mt-1 text-sm text-[#B4BAC6]">{cmp.description}</p>
+                <p className="mt-2 text-xs text-[#8A909E]">
                   Reported by <span className="font-semibold">{cmp.student_name}</span> on{" "}
                   {formatDate(cmp.created_at)}
                   {cmp.assigned_to_name ? ` • Assigned: ${cmp.assigned_to_name}` : ""}
@@ -213,15 +213,15 @@ export function ComplaintsPage() {
                 <button
                   type="button"
                   onClick={() => void openRoomHistory(cmp.room_id)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-2 text-xs font-semibold text-[#171A18] hover:bg-[#EAE3D7]"
+                  className="inline-flex items-center gap-1 rounded-xl border border-white/[0.1] bg-[#171A23] px-3 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-[#1E222E]"
                 >
-                  <History className="h-3.5 w-3.5 text-[#C85A32]" />
+                  <History className="h-3.5 w-3.5 text-[#2BE39B]" />
                   <span>Room History</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void openEdit(cmp)}
-                  className="rounded-xl bg-[#171A18] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#C85A32]"
+                  className="rounded-xl bg-[#2BE39B] px-3.5 py-2 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
                 >
                   Manage
                 </button>
@@ -241,13 +241,13 @@ export function ComplaintsPage() {
         <form onSubmit={handleUpdate} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#525852]">Status</label>
+              <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">Status</label>
               <select
                 value={editForm.status}
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, status: e.target.value as ComplaintStatus }))
                 }
-                className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-3 py-2 text-sm"
               >
                 <option value="open">Open</option>
                 <option value="in_progress">In Progress</option>
@@ -255,13 +255,13 @@ export function ComplaintsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#525852]">Priority</label>
+              <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">Priority</label>
               <select
                 value={editForm.priority}
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, priority: e.target.value as ComplaintPriority }))
                 }
-                className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-3 py-2 text-sm"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -277,14 +277,14 @@ export function ComplaintsPage() {
               placeholder="Assigned Technician Name"
               value={editForm.assigned_to_name}
               onChange={(e) => setEditForm((f) => ({ ...f, assigned_to_name: e.target.value }))}
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3.5 py-2 text-sm"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-3.5 py-2 text-sm"
             />
             <input
               type="tel"
               placeholder="Technician Phone (+91...)"
               value={editForm.assigned_to_phone}
               onChange={(e) => setEditForm((f) => ({ ...f, assigned_to_phone: e.target.value }))}
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3.5 py-2 text-sm"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-3.5 py-2 text-sm"
             />
           </div>
 
@@ -293,28 +293,28 @@ export function ComplaintsPage() {
             placeholder="Resolution notes for resident..."
             value={editForm.resolution_notes}
             onChange={(e) => setEditForm((f) => ({ ...f, resolution_notes: e.target.value }))}
-            className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-3.5 py-2 text-sm"
           />
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#C85A32] px-5 py-3 text-sm font-semibold text-white hover:bg-[#AE4A26]"
+            className="w-full rounded-xl bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] hover:bg-[#52F27A]"
           >
             Save Complaint Update
           </button>
 
           {timeline.length > 0 && (
-            <div className="border-t border-[#E4DDD0] pt-4">
-              <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#6B7069]">
+            <div className="border-t border-white/[0.08] pt-4">
+              <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#8A909E]">
                 Audit Timeline
               </h4>
-              <ol className="space-y-3 border-l-2 border-[#E4DDD0] pl-4">
+              <ol className="space-y-3 border-l-2 border-white/[0.08] pl-4">
                 {timeline.map((evt, idx) => (
                   <li key={idx} className="text-xs">
-                    <p className="font-semibold text-[#171A18]">
+                    <p className="font-semibold text-[#F4F5F7]">
                       {evt.action.replace(/_/g, " ")} ({evt.actor_role})
                     </p>
-                    <p className="text-[#6B7069]">{formatDate(evt.occurred_at)}</p>
+                    <p className="text-[#8A909E]">{formatDate(evt.occurred_at)}</p>
                   </li>
                 ))}
               </ol>
@@ -332,19 +332,19 @@ export function ComplaintsPage() {
       >
         {roomHistory && (
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#F6F3EC] p-4 text-center text-xs">
+            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#171A23] p-4 text-center text-xs">
               <div>
-                <span className="text-[#6B7069]">Total</span>
+                <span className="text-[#8A909E]">Total</span>
                 <p className="mt-0.5 font-mono text-lg font-bold">{roomHistory.total_complaints}</p>
               </div>
               <div>
-                <span className="text-[#6B7069]">Open</span>
-                <p className="mt-0.5 font-mono text-lg font-bold text-[#C85A32]">
+                <span className="text-[#8A909E]">Open</span>
+                <p className="mt-0.5 font-mono text-lg font-bold text-[#2BE39B]">
                   {roomHistory.open_complaints}
                 </p>
               </div>
               <div>
-                <span className="text-[#6B7069]">Top Issue</span>
+                <span className="text-[#8A909E]">Top Issue</span>
                 <p className="mt-0.5 font-bold capitalize">
                   {roomHistory.top_category ?? "—"}
                 </p>
@@ -355,14 +355,14 @@ export function ComplaintsPage() {
               {roomHistory.items.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-[#E4DDD0] bg-[#FBF9F4] p-3.5 text-xs"
+                  className="rounded-xl border border-white/[0.08] bg-[#171A23] p-3.5 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#171A18]">{item.title}</span>
+                    <span className="font-bold text-[#F4F5F7]">{item.title}</span>
                     <StatusBadge value={item.status} />
                   </div>
-                  <p className="mt-1 text-[#525852]">{item.description}</p>
-                  <p className="mt-1 text-[#6B7069]">
+                  <p className="mt-1 text-[#B4BAC6]">{item.description}</p>
+                  <p className="mt-1 text-[#8A909E]">
                     {item.category} • {formatDate(item.created_at)}
                   </p>
                 </div>

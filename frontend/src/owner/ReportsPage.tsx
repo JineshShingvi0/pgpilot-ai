@@ -67,16 +67,16 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A909E]">
             Automated Briefings
           </p>
-          <h1 className="mt-1 text-3xl font-bold text-[#141513]">Weekly Portfolio Reports</h1>
+          <h1 className="mt-1 text-3xl font-bold text-[#F4F5F7]">Weekly Portfolio Reports</h1>
         </div>
         <button
           type="button"
           disabled={generating}
           onClick={() => void handleGenerate()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A] disabled:opacity-60"
         >
           <PlusCircle className="h-4 w-4" />
           <span>{generating ? "Generating..." : "Generate Report Now"}</span>
@@ -86,7 +86,7 @@ export function ReportsPage() {
       <ToastBanner message={error} onDismiss={() => setError(null)} />
 
       {loading ? (
-        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#6B7069]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-8 text-center text-sm text-[#8A909E]">
           Loading reports...
         </div>
       ) : reports.length === 0 ? (
@@ -98,7 +98,7 @@ export function ReportsPage() {
             <button
               type="button"
               onClick={() => void handleGenerate()}
-              className="rounded-xl bg-[#C85A32] px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-xl bg-[#2BE39B] px-4 py-2 text-xs font-bold text-[#090A0E]"
             >
               Generate Report
             </button>
@@ -114,8 +114,8 @@ export function ReportsPage() {
                 onClick={() => void selectReport(r.id)}
                 className={`w-full rounded-[20px] border p-4 text-left transition ${
                   detail?.id === r.id
-                    ? "border-[#141513] bg-[#141513] text-white"
-                    : "border-[#E3E1D8] bg-[#FAF9F6] text-[#141513] hover:border-[#CBC8BC]"
+                    ? "border-[#2BE39B]/50 bg-[#171A23] text-[#F4F5F7]"
+                    : "border-white/[0.08] bg-[#11131A] text-[#F4F5F7] hover:border-white/20"
                 }`}
               >
                 <p className="font-mono text-xs font-bold">
@@ -123,14 +123,14 @@ export function ReportsPage() {
                 </p>
                 <p
                   className={`mt-1 text-xs ${
-                    detail?.id === r.id ? "text-white/75" : "text-[#686A63]"
+                    "text-[#8A909E]"
                   }`}
                 >
                   Occupancy {r.occupancy_rate.toFixed(1)}% • Collection {r.collection_rate.toFixed(1)}%
                 </p>
                 <p
                   className={`mt-1 font-mono text-xs font-semibold ${
-                    detail?.id === r.id ? "text-[#9FD13B]" : "text-[#2F5B12]"
+                    detail?.id === r.id ? "text-[#2BE39B]" : "text-[#2BE39B]"
                   }`}
                 >
                   Week Collected: {formatINR(r.collected_amount)}
@@ -141,48 +141,48 @@ export function ReportsPage() {
 
           <div className="lg:col-span-8">
             {detail && (
-              <div className="space-y-5 rounded-3xl border border-[#E4DDD0] bg-[#FFFDF9] p-6">
+              <div className="space-y-5 rounded-3xl border border-white/[0.08] bg-[#11131A] p-6">
                 <div>
-                  <p className="font-mono text-xs font-semibold text-[#C85A32]">
+                  <p className="font-mono text-xs font-semibold text-[#2BE39B]">
                     {formatDate(detail.week_start)} → {formatDate(detail.week_end)}
                   </p>
-                  <h2 className="mt-1 text-lg font-bold text-[#171A18]">Executive Summary</h2>
-                  <p className="mt-2 rounded-2xl bg-[#F6F3EC] p-4 text-sm leading-relaxed text-[#171A18]">
+                  <h2 className="mt-1 text-lg font-bold text-[#F4F5F7]">Executive Summary</h2>
+                  <p className="mt-2 rounded-2xl bg-[#171A23] p-4 text-sm leading-relaxed text-[#F4F5F7]">
                     {detail.executive_summary}
                   </p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-[#E4DDD0] p-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7069]">
+                  <div className="rounded-2xl border border-white/[0.08] p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A909E]">
                       Occupancy
                     </p>
-                    <p className="mt-1 font-mono text-xl font-bold text-[#171A18]">
+                    <p className="mt-1 font-mono text-xl font-bold text-[#F4F5F7]">
                       {detail.summary.occupancy.occupancy_rate.toFixed(1)}%
                     </p>
-                    <p className="mt-1 text-xs text-[#6B7069]">
+                    <p className="mt-1 text-xs text-[#8A909E]">
                       +{detail.summary.occupancy.move_ins} in / -{detail.summary.occupancy.move_outs} out
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[#E4DDD0] p-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7069]">
+                  <div className="rounded-2xl border border-white/[0.08] p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A909E]">
                       Week Collected
                     </p>
-                    <p className="mt-1 font-mono text-xl font-bold text-[#1E7A56]">
+                    <p className="mt-1 font-mono text-xl font-bold text-[#2BE39B]">
                       {formatINR(detail.summary.collections.collected_this_week)}
                     </p>
-                    <p className="mt-1 text-xs text-[#6B7069]">
+                    <p className="mt-1 text-xs text-[#8A909E]">
                       Overdue: {formatINR(detail.summary.collections.overdue_total)}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[#E4DDD0] p-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7069]">
+                  <div className="rounded-2xl border border-white/[0.08] p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A909E]">
                       Complaints
                     </p>
-                    <p className="mt-1 font-mono text-xl font-bold text-[#C85A32]">
+                    <p className="mt-1 font-mono text-xl font-bold text-[#2BE39B]">
                       {detail.summary.complaints.currently_open} open
                     </p>
-                    <p className="mt-1 text-xs text-[#6B7069]">
+                    <p className="mt-1 text-xs text-[#8A909E]">
                       {detail.summary.complaints.opened_this_week} opened /{" "}
                       {detail.summary.complaints.resolved_this_week} resolved
                     </p>
@@ -190,24 +190,24 @@ export function ReportsPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-bold text-[#171A18]">Top Risks Highlighted</h3>
+                  <h3 className="text-sm font-bold text-[#F4F5F7]">Top Risks Highlighted</h3>
                   {detail.summary.top_risks.length === 0 ? (
-                    <p className="mt-2 text-xs text-[#6B7069]">No active risks in this period.</p>
+                    <p className="mt-2 text-xs text-[#8A909E]">No active risks in this period.</p>
                   ) : (
                     <div className="mt-2 space-y-2">
                       {detail.summary.top_risks.map((risk, idx) => (
                         <div
                           key={idx}
-                          className="rounded-xl border border-[#E4DDD0] bg-[#FBF9F4] p-3.5 text-xs"
+                          className="rounded-xl border border-white/[0.08] bg-[#171A23] p-3.5 text-xs"
                         >
                           <div className="flex items-center gap-2">
                             <StatusBadge value={risk.urgency} />
-                            <span className="font-bold uppercase text-[#C85A32]">
+                            <span className="font-bold uppercase text-[#2BE39B]">
                               {risk.risk_type}
                             </span>
                           </div>
-                          <p className="mt-1 font-medium text-[#171A18]">{risk.reason}</p>
-                          <p className="mt-1 text-[#1E7A56]">{risk.recommended_action}</p>
+                          <p className="mt-1 font-medium text-[#F4F5F7]">{risk.reason}</p>
+                          <p className="mt-1 text-[#2BE39B]">{risk.recommended_action}</p>
                         </div>
                       ))}
                     </div>

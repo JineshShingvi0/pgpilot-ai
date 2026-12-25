@@ -92,12 +92,12 @@ export function StudentComplaintsPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Left: 1-Screen Visual Reporter */}
-      <section className="rounded-[24px] border border-[#E3E1D8] bg-[#FAF9F6] p-6 lg:col-span-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+      <section className="rounded-[24px] border border-white/[0.08] bg-[#11131A] p-6 lg:col-span-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A909E]">
           Quick Signal Report
         </p>
-        <h1 className="mt-1 text-2xl font-bold text-[#141513]">Log Maintenance Issue</h1>
-        <p className="mt-1 text-xs text-[#686A63]">
+        <h1 className="mt-1 text-2xl font-bold text-[#F4F5F7]">Log Maintenance Issue</h1>
+        <p className="mt-1 text-xs text-[#8A909E]">
           Automatically routed to your assigned PG room and owner team.
         </p>
 
@@ -106,7 +106,7 @@ export function StudentComplaintsPage() {
           <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
 
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#525852]">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#B4BAC6]">
               Category
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -120,8 +120,8 @@ export function StudentComplaintsPage() {
                     onClick={() => setCategory(cat.id)}
                     className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-2.5 text-[11px] font-semibold transition ${
                       active
-                        ? "border-[#141513] bg-[#141513] text-white"
-                        : "border-[#E3E1D8] bg-white text-[#686A63] hover:border-[#141513]"
+                        ? "border-[#2BE39B] bg-[#2BE39B] text-[#090A0E]"
+                        : "border-white/[0.08] bg-[#171A23] text-[#8A909E] hover:border-white/25"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -133,7 +133,7 @@ export function StudentComplaintsPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#525852]">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#B4BAC6]">
               Priority
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -144,8 +144,8 @@ export function StudentComplaintsPage() {
                   onClick={() => setPriority(p)}
                   className={`rounded-xl border py-2 text-xs font-semibold capitalize transition ${
                     priority === p
-                      ? "border-[#171A18] bg-[#171A18] text-white"
-                      : "border-[#E4DDD0] bg-[#FBF9F4] text-[#525852]"
+                      ? "border-[#2BE39B] bg-[#2BE39B] text-[#090A0E]"
+                      : "border-white/[0.08] bg-[#171A23] text-[#B4BAC6]"
                   }`}
                 >
                   {p}
@@ -155,7 +155,7 @@ export function StudentComplaintsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#525852]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#B4BAC6]">
               Issue Title
             </label>
             <input
@@ -166,12 +166,12 @@ export function StudentComplaintsPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Washroom tap leaking continuously"
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-4 py-2.5 text-sm outline-none focus:border-[#C85A32] focus:bg-white"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus:bg-[#1E222E]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#525852]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#B4BAC6]">
               Details
             </label>
             <textarea
@@ -182,14 +182,14 @@ export function StudentComplaintsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the issue and best time to visit..."
-              className="w-full rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-4 py-2.5 text-sm outline-none focus:border-[#C85A32] focus:bg-white"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus:bg-[#1E222E]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-[#141513] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
+            className="w-full rounded-full bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
           >
             {submitting ? "Submitting..." : "Submit Complaint"}
           </button>
@@ -198,9 +198,9 @@ export function StudentComplaintsPage() {
 
       {/* Right: Ticket Tracker */}
       <section className="space-y-4 lg:col-span-7">
-        <h2 className="text-lg font-bold text-[#171A18]">Your Maintenance Tickets</h2>
+        <h2 className="text-lg font-bold text-[#F4F5F7]">Your Maintenance Tickets</h2>
         {loading ? (
-          <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#6B7069]">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-8 text-center text-sm text-[#8A909E]">
             Loading tickets...
           </div>
         ) : items.length === 0 ? (
@@ -214,32 +214,32 @@ export function StudentComplaintsPage() {
             {items.map((cmp) => (
               <div
                 key={cmp.id}
-                className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5 transition hover:border-[#C8BFB0]"
+                className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-5 transition hover:border-white/20"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
                       <StatusBadge value={cmp.status} />
                       <StatusBadge value={cmp.priority} />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[#6B7069]">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#8A909E]">
                         {cmp.category}
                       </span>
                     </div>
-                    <h3 className="mt-2 text-base font-bold text-[#171A18]">{cmp.title}</h3>
+                    <h3 className="mt-2 text-base font-bold text-[#F4F5F7]">{cmp.title}</h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => void openTimeline(cmp)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#E4DDD0] bg-[#FBF9F4] px-3 py-1.5 text-xs font-semibold text-[#171A18] hover:bg-[#EAE3D7]"
+                    className="inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#171A23] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:bg-[#1E222E]"
                   >
-                    <History className="h-3.5 w-3.5 text-[#C85A32]" />
+                    <History className="h-3.5 w-3.5 text-[#2BE39B]" />
                     <span>Activity</span>
                   </button>
                 </div>
 
-                <p className="mt-2 text-sm text-[#525852]">{cmp.description}</p>
+                <p className="mt-2 text-sm text-[#B4BAC6]">{cmp.description}</p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE9DE] pt-3 text-xs text-[#6B7069]">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-[#8A909E]">
                   <span>
                     {cmp.assigned_to_name
                       ? `Assigned to ${cmp.assigned_to_name}${cmp.assigned_to_phone ? ` (${cmp.assigned_to_phone})` : ""}`
@@ -248,7 +248,7 @@ export function StudentComplaintsPage() {
                   <span>Logged {formatDate(cmp.created_at)}</span>
                 </div>
                 {cmp.resolution_notes && (
-                  <p className="mt-2 rounded-xl bg-[#F6F3EC] px-3 py-2 text-xs text-[#171A18]">
+                  <p className="mt-2 rounded-xl bg-[#171A23] px-3 py-2 text-xs text-[#F4F5F7]">
                     <span className="font-semibold">Owner Note:</span> {cmp.resolution_notes}
                   </p>
                 )}
@@ -265,16 +265,16 @@ export function StudentComplaintsPage() {
         onClose={() => setSelectedComplaint(null)}
       >
         {timeline.length === 0 ? (
-          <p className="text-sm text-[#6B7069]">No timeline events recorded yet.</p>
+          <p className="text-sm text-[#8A909E]">No timeline events recorded yet.</p>
         ) : (
-          <ol className="space-y-4 border-l-2 border-[#E4DDD0] pl-4">
+          <ol className="space-y-4 border-l-2 border-white/[0.08] pl-4">
             {timeline.map((evt, idx) => (
               <li key={idx} className="relative">
-                <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-[#C85A32]" />
-                <p className="text-xs font-bold uppercase tracking-wider text-[#171A18]">
+                <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-[#2BE39B]" />
+                <p className="text-xs font-bold uppercase tracking-wider text-[#F4F5F7]">
                   {evt.action.replace(/_/g, " ")} ({evt.actor_role})
                 </p>
-                <p className="text-xs text-[#6B7069]">{formatDate(evt.occurred_at)}</p>
+                <p className="text-xs text-[#8A909E]">{formatDate(evt.occurred_at)}</p>
               </li>
             ))}
           </ol>

@@ -105,7 +105,7 @@ function GoogleSignInSection({
         },
       });
       gsi.renderButton(btnRef.current, {
-        theme: "outline",
+        theme: "filled_black",
         size: "large",
         shape: "pill",
         text: "continue_with",
@@ -134,7 +134,7 @@ function GoogleSignInSection({
 
   if (authConfigError) {
     return (
-      <div className="rounded-2xl border border-[#F2BDCA] bg-[#FCEAEF] px-4 py-3 text-center text-xs text-[#9F2643]">
+      <div className="rounded-xl border border-[#FF6A4D]/35 bg-[#FF6A4D]/12 px-4 py-3 text-center text-xs text-[#FF8770]">
         <p>{authConfigError}</p>
         <button type="button" onClick={reloadAuthConfig} className="mt-1.5 font-semibold underline">
           Retry Connection
@@ -145,7 +145,7 @@ function GoogleSignInSection({
 
   if (!authConfig) {
     return (
-      <div className="rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] px-4 py-3 text-center text-xs text-[#686A63]">
+      <div className="rounded-xl border border-white/[0.08] bg-[#171A23] px-4 py-3 text-center text-xs text-[#8A909E]">
         Checking Google Identity status...
       </div>
     );
@@ -153,7 +153,7 @@ function GoogleSignInSection({
 
   if (!authConfig.google_enabled) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#D3D0C4] bg-[#F2F1EC] px-4 py-3 text-center text-xs text-[#686A63]">
+      <div className="rounded-xl border border-dashed border-white/[0.15] bg-[#171A23] px-4 py-3 text-center text-xs text-[#8A909E]">
         Google Sign-In activates once <code className="font-mono">GOOGLE_CLIENT_ID</code> is configured.
       </div>
     );
@@ -166,7 +166,7 @@ function GoogleSignInSection({
         className={`flex min-h-[44px] items-center justify-center ${busy ? "pointer-events-none opacity-60" : ""}`}
       />
       {busy && (
-        <p className="text-center text-xs font-medium text-[#686A63]">
+        <p className="text-center text-xs font-medium text-[#2BE39B]">
           Verifying Google account...
         </p>
       )}
@@ -214,21 +214,21 @@ function PendingParentConsentView({
 
   return (
     <div className="mx-auto w-full max-w-md space-y-5">
-      <div className="signal-grad-amber rounded-[22px] p-6">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em]">
+      <div className="rounded-[20px] border border-[#F7C547]/30 bg-[#F7C547]/10 p-6">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#F7C547]">
           <MailCheck className="h-4 w-4" />
           <span>Parental Gmail Consent Pending</span>
         </div>
-        <h2 className="mt-2 text-2xl font-bold">Waiting for parent approval</h2>
-        <p className="mt-2 text-xs leading-relaxed text-white/90">
-          {info.fullName} ({info.email}) is under 18. Account access stays locked until your parent
-          verifies and approves the consent form sent to{" "}
-          <strong>{info.parentEmailMasked ?? "their Gmail"}</strong>.
+        <h2 className="mt-2 text-2xl font-bold text-[#F4F5F7]">Waiting for parent approval</h2>
+        <p className="mt-2 text-xs leading-relaxed text-[#C2C7D2]">
+          {info.fullName} ({info.email}) is under 18. Access stays locked until a parent approves
+          the consent form sent to{" "}
+          <strong className="text-white">{info.parentEmailMasked ?? "their Gmail"}</strong>.
         </p>
       </div>
 
       {!info.emailSent && (
-        <div className="rounded-2xl border border-[#F0D1AD] bg-[#FDF3E7] p-3.5 text-xs text-[#945418]">
+        <div className="rounded-xl border border-[#F7C547]/30 bg-[#171A23] p-3.5 text-xs text-[#F7C547]">
           Server email delivery is not configured yet, so the parental consent email could not be
           dispatched automatically.
         </div>
@@ -241,7 +241,7 @@ function PendingParentConsentView({
         <button
           type="button"
           onClick={onBack}
-          className="rounded-full border border-[#E3E1D8] bg-[#FAF9F6] px-5 py-2.5 text-xs font-semibold text-[#141513]"
+          className="rounded-xl border border-white/[0.1] bg-[#171A23] px-5 py-2.5 text-xs font-semibold text-[#F4F5F7]"
         >
           Back to Sign In
         </button>
@@ -250,7 +250,7 @@ function PendingParentConsentView({
             type="button"
             disabled={resending}
             onClick={() => void handleResend()}
-            className="flex-1 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
+            className="flex-1 rounded-xl bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#08100C] hover:bg-[#52F27A] disabled:opacity-60"
           >
             {resending ? "Sending..." : "Resend Consent Email"}
           </button>
@@ -321,24 +321,24 @@ function GoogleOnboardingStep({
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="flex items-center justify-between rounded-2xl border border-[#CDE5AF] bg-[#EEF7E2] px-4 py-3 text-xs text-[#2F5B12]">
+      <div className="flex items-center justify-between rounded-xl border border-[#2BE39B]/30 bg-[#2BE39B]/10 px-4 py-3 text-xs text-[#2BE39B]">
         <div>
           <p className="font-bold">Google Identity Verified</p>
-          <p className="mt-0.5">
+          <p className="mt-0.5 text-[#D1FAE5]">
             {pending.fullName} ({pending.email})
           </p>
         </div>
         <ShieldCheck className="h-5 w-5 shrink-0" />
       </div>
 
-      <h2 className="text-xl font-bold text-[#141513]">Role, Phone &amp; Age Verification</h2>
+      <h2 className="text-xl font-bold text-[#F4F5F7]">Role, Phone &amp; Age Verification</h2>
 
       <form onSubmit={handleFinish} className="space-y-3.5">
         <ToastBanner message={error} onDismiss={() => setError(null)} />
         <div className="grid grid-cols-2 gap-3">
           {(
             [
-              { id: "owner", title: "PG Owner", desc: "Manage PGs & rent signals" },
+              { id: "owner", title: "PG Owner", desc: "Manage PGs & telemetry" },
               { id: "student", title: "Student Resident", desc: "Pay rent & log tickets" },
             ] as const
           ).map((opt) => (
@@ -346,27 +346,21 @@ function GoogleOnboardingStep({
               key={opt.id}
               type="button"
               onClick={() => setRole(opt.id)}
-              className={`rounded-2xl border p-3 text-left transition ${
+              className={`rounded-xl border p-3 text-left transition ${
                 role === opt.id
-                  ? "border-[#141513] bg-[#141513] text-white"
-                  : "border-[#E3E1D8] bg-[#FAF9F6] text-[#141513]"
+                  ? "border-[#2BE39B] bg-[#2BE39B]/12 text-[#F4F5F7]"
+                  : "border-white/[0.08] bg-[#171A23] text-[#8A909E]"
               }`}
             >
-              <p className="text-sm font-bold">{opt.title}</p>
-              <p
-                className={`mt-0.5 text-[11px] ${
-                  role === opt.id ? "text-white/75" : "text-[#686A63]"
-                }`}
-              >
-                {opt.desc}
-              </p>
+              <p className="text-sm font-bold text-[#F4F5F7]">{opt.title}</p>
+              <p className="mt-0.5 text-[11px]">{opt.desc}</p>
             </button>
           ))}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#686A63]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8A909E]">
               Mobile Number
             </label>
             <input
@@ -376,11 +370,11 @@ function GoogleOnboardingStep({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+919876543210"
-              className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3.5 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#686A63]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8A909E]">
               Date of Birth
             </label>
             <input
@@ -388,20 +382,20 @@ function GoogleOnboardingStep({
               required
               value={dob}
               onChange={(e) => setDob(e.target.value)}
-              className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3.5 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
             />
           </div>
         </div>
 
         {needsParentConsent && (
-          <div className="rounded-2xl border border-[#F0D1AD] bg-[#FDF3E7] p-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#945418]">
+          <div className="rounded-xl border border-[#F7C547]/35 bg-[#F7C547]/10 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#F7C547]">
               <ShieldAlert className="h-4 w-4" />
-              <span>Under 18 Detected (Age {computedAge}) — Parental Gmail Consent Required</span>
+              <span>Under 18 (Age {computedAge}) — Parental Gmail Consent Required</span>
             </div>
-            <p className="mt-1 text-[11px] text-[#945418]">
-              We will email a consent form to your parent&apos;s Gmail. Your account activates as
-              soon as they approve via their Google account.
+            <p className="mt-1 text-[11px] text-[#E5D3A6]">
+              We will email a consent form to your parent&apos;s Gmail. Your account activates once
+              they verify with Google.
             </p>
             <input
               type="email"
@@ -409,7 +403,7 @@ function GoogleOnboardingStep({
               value={parentEmail}
               onChange={(e) => setParentEmail(e.target.value)}
               placeholder="parent.name@gmail.com"
-              className="mt-2.5 w-full rounded-xl border border-[#E5B883] bg-white px-3.5 py-2 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+              className="mt-2.5 w-full rounded-xl border border-[#F7C547]/40 bg-[#11131A] px-3.5 py-2 text-sm text-[#F4F5F7] focus:border-[#F7C547] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C547]/40"
             />
           </div>
         )}
@@ -418,14 +412,14 @@ function GoogleOnboardingStep({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-[#E3E1D8] px-4 py-2.5 text-xs font-semibold text-[#686A63]"
+            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-xs font-semibold text-[#8A909E]"
           >
             Back
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="flex-1 rounded-full bg-[#141513] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
+            className="flex-1 rounded-xl bg-[#2BE39B] px-5 py-2.5 text-sm font-bold text-[#08100C] hover:bg-[#52F27A] disabled:opacity-60"
           >
             {submitting
               ? "Verifying..."
@@ -447,74 +441,78 @@ function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#F2F1EC] px-4 py-6 text-[#141513] sm:px-8 sm:py-10">
+    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] px-4 py-6 text-[#F4F5F7] sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        {/* Minimal Editorial Top Masthead */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#141513] text-xs font-extrabold text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2BE39B] to-[#8B7CFF] text-xs font-extrabold text-[#090A0E]">
               PG
             </div>
-            <span className="font-display text-sm font-bold tracking-tight">PGPilot Vitals</span>
+            <span className="font-display text-sm font-bold tracking-tight">PGPilot AI</span>
           </div>
-          <span className="rounded-full border border-[#E3E1D8] bg-[#FAF9F6] px-3 py-1 text-[11px] font-semibold text-[#686A63]">
-            {mode === "login" ? "Verified Workspace Entry" : "Age & Google Verified Onboarding"}
+          <span className="rounded-full border border-white/[0.08] bg-[#11131A] px-3 py-1 text-[11px] font-semibold text-[#8A909E]">
+            {mode === "login" ? "Obsidian Command Access" : "Google & Age Verified Onboarding"}
           </span>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Tactile Signal Matrix Editorial Showcase */}
-          <div className="flex flex-col justify-between gap-6 rounded-[28px] border border-[#E3E1D8] bg-[#FAF9F6] p-7 sm:p-10 lg:col-span-6">
+          {/* Left Obsidian Bento Preview */}
+          <div className="flex flex-col justify-between gap-6 rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10 lg:col-span-6">
             <div>
-              <h1 className="text-3xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
-                Your PG ecosystem,
+              <h1 className="text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
+                Multi-PG telemetry,
                 <br />
-                read as live signals.
+                <span className="text-[#2BE39B]">zero operational blindspots.</span>
               </h1>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#686A63]">
-                Verified Google identity, server-side age &amp; parental Gmail consent checks,
-                spatial bed tracking, and HMAC-verified Razorpay collections.
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-[#8A909E]">
+                Proportional occupancy bento tiles, SQL-grounded AI Copilot, HMAC Razorpay
+                checkout, and under-18 parental Gmail consent built in.
               </p>
             </div>
 
+            {/* Signature Obsidian Bento Showcase Grid */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] p-3.5">
-                <div className="flex items-center justify-between text-[10px] font-semibold text-[#686A63]">
-                  <span>Occupancy</span>
-                  <span className="h-2 w-2 rounded-full bg-[#9FD13B]" />
-                </div>
-                <p className="font-dot mt-2 text-2xl text-[#141513]">86.7%</p>
+              <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#8B7CFF] p-4 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                  OCCUPANCY
+                </span>
+                <p className="font-display mt-4 text-2xl font-bold">86.7%</p>
               </div>
-              <div className="rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] p-3.5">
-                <div className="flex items-center justify-between text-[10px] font-semibold text-[#686A63]">
-                  <span>Identity</span>
-                  <span className="h-2 w-2 rounded-full bg-[#D98B5F]" />
-                </div>
-                <p className="font-dot mt-2 text-2xl text-[#141513]">18+/GM</p>
+              <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#52F27A] p-4 text-[#0A0B0E]">
+                <span className="text-[10px] font-bold uppercase tracking-wider">COLLECTION</span>
+                <p className="font-display mt-4 text-2xl font-bold">₹8.12L</p>
               </div>
-              <div className="rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] p-3.5">
-                <div className="flex items-center justify-between text-[10px] font-semibold text-[#686A63]">
-                  <span>Checkout</span>
-                  <span className="h-2 w-2 rounded-full bg-[#9FD13B]" />
-                </div>
-                <p className="font-dot mt-2 text-2xl text-[#141513]">HMAC</p>
+              <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#FF6A3D] p-4 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white/85">
+                  AGE GUARD
+                </span>
+                <p className="font-display mt-4 text-2xl font-bold">18+/GM</p>
               </div>
             </div>
 
-            <div className="signal-grad-amber rounded-[22px] p-6">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.14em]">
-                <span>VERIFIED ACCESS PROTOCOL</span>
-                <span className="rounded-full bg-white/20 px-2.5 py-0.5">Live Guard</span>
+            <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#F4F5F7]">Verified Access &amp; Payments</span>
+                <span className="font-mono text-[#2BE39B]">Live Guard</span>
               </div>
-              <p className="mt-3 text-sm font-semibold leading-relaxed">
-                Zero fake accounts: every user verifies through Google Sign-In, and applicants
-                under 18 require signed Gmail consent from a parent before activation.
+              <svg width="100%" height="54" viewBox="0 0 360 54" className="mt-2">
+                <path
+                  d="M4 44 C56 40, 96 28, 148 30 C198 32, 248 14, 304 18 C328 20, 344 10, 356 8"
+                  fill="none"
+                  stroke="#2BE39B"
+                  strokeWidth="2.4"
+                />
+                <circle cx="304" cy="18" r="4" fill="#2BE39B" />
+              </svg>
+              <p className="mt-1 text-xs text-[#8A909E]">
+                Every user verifies through Google Sign-In; minors under 18 require signed Gmail
+                consent from a parent before activation.
               </p>
             </div>
           </div>
 
-          {/* Right Form Surface */}
-          <div className="flex flex-col justify-center rounded-[28px] border border-[#E3E1D8] bg-[#FAF9F6] p-7 sm:p-10 lg:col-span-6">
+          {/* Right Form Card */}
+          <div className="flex flex-col justify-center rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10 lg:col-span-6">
             {children}
           </div>
         </div>
@@ -584,13 +582,13 @@ export function LoginPage() {
         />
       ) : (
         <div className="mx-auto w-full max-w-md">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F1EC] px-3 py-1 text-[11px] font-semibold text-[#141513]">
-            <KeyRound className="h-3.5 w-3.5 text-[#DF7A47]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#171A23] px-3 py-1 text-[11px] font-semibold text-[#2BE39B]">
+            <KeyRound className="h-3.5 w-3.5" />
             <span>Sign In</span>
           </div>
-          <h2 className="mt-3 text-2xl font-bold text-[#141513]">Enter your workspace</h2>
-          <p className="mt-1 text-sm text-[#686A63]">
-            Continue with your verified Google account or registered email.
+          <h2 className="mt-3 text-2xl font-bold text-[#F4F5F7]">Enter your workspace</h2>
+          <p className="mt-1 text-sm text-[#8A909E]">
+            Continue with your verified Google account or registered credentials.
           </p>
 
           <div className="mt-5">
@@ -605,15 +603,15 @@ export function LoginPage() {
             />
           </div>
 
-          <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#686A63]">
-            <div className="h-px flex-1 bg-[#E3E1D8]" />
+          <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#8A909E]">
+            <div className="h-px flex-1 bg-white/[0.08]" />
             <span>or email sign in</span>
-            <div className="h-px flex-1 bg-[#E3E1D8]" />
+            <div className="h-px flex-1 bg-white/[0.08]" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#686A63]">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#8A909E]">
                 Email Address
               </label>
               <input
@@ -623,12 +621,12 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@gmail.com"
-                className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-3 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-3 text-sm text-[#F4F5F7] placeholder-[#6B7280] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#686A63]">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#8A909E]">
                 Password
               </label>
               <input
@@ -638,22 +636,22 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-3 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-3 text-sm text-[#F4F5F7] placeholder-[#6B7280] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-[#141513] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
+              className="w-full rounded-xl bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#08100C] transition hover:bg-[#52F27A] disabled:opacity-60"
             >
               {submitting ? "Signing in..." : "Enter Workspace"}
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#686A63]">
-            New to PGPilot Vitals?{" "}
-            <Link to="/register" className="font-semibold text-[#141513] underline">
+          <p className="mt-6 text-center text-sm text-[#8A909E]">
+            New to PGPilot AI?{" "}
+            <Link to="/register" className="font-semibold text-[#2BE39B] hover:underline">
               Create verified account
             </Link>
           </p>
@@ -742,11 +740,11 @@ export function RegisterPage() {
         />
       ) : (
         <div className="mx-auto w-full max-w-md">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F1EC] px-3 py-1 text-[11px] font-semibold text-[#141513]">
-            <UserCheck className="h-3.5 w-3.5 text-[#DF7A47]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#171A23] px-3 py-1 text-[11px] font-semibold text-[#2BE39B]">
+            <UserCheck className="h-3.5 w-3.5" />
             <span>Verified Onboarding</span>
           </div>
-          <h2 className="mt-3 text-2xl font-bold text-[#141513]">Select role &amp; verify</h2>
+          <h2 className="mt-3 text-2xl font-bold text-[#F4F5F7]">Select role &amp; verify</h2>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
             {(
@@ -759,20 +757,14 @@ export function RegisterPage() {
                 key={opt.id}
                 type="button"
                 onClick={() => setRole(opt.id)}
-                className={`rounded-2xl border p-3.5 text-left transition ${
+                className={`rounded-xl border p-3.5 text-left transition ${
                   role === opt.id
-                    ? "border-[#141513] bg-[#141513] text-white"
-                    : "border-[#E3E1D8] bg-white text-[#141513]"
+                    ? "border-[#2BE39B] bg-[#2BE39B]/12 text-[#F4F5F7]"
+                    : "border-white/[0.08] bg-[#171A23] text-[#8A909E]"
                 }`}
               >
-                <p className="text-sm font-bold">{opt.title}</p>
-                <p
-                  className={`mt-0.5 text-[11px] ${
-                    role === opt.id ? "text-white/75" : "text-[#686A63]"
-                  }`}
-                >
-                  {opt.desc}
-                </p>
+                <p className="text-sm font-bold text-[#F4F5F7]">{opt.title}</p>
+                <p className="mt-0.5 text-[11px]">{opt.desc}</p>
               </button>
             ))}
           </div>
@@ -792,10 +784,10 @@ export function RegisterPage() {
 
           {passwordAllowed ? (
             <>
-              <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#686A63]">
-                <div className="h-px flex-1 bg-[#E3E1D8]" />
+              <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#8A909E]">
+                <div className="h-px flex-1 bg-white/[0.08]" />
                 <span>or register with email</span>
-                <div className="h-px flex-1 bg-[#E3E1D8]" />
+                <div className="h-px flex-1 bg-white/[0.08]" />
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3">
@@ -806,7 +798,7 @@ export function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Full Name"
-                  className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                  className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
                 />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
@@ -815,7 +807,7 @@ export function RegisterPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email"
-                    className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                    className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
                   />
                   <input
                     type="tel"
@@ -824,7 +816,7 @@ export function RegisterPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+919876543210"
-                    className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                    className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -834,7 +826,7 @@ export function RegisterPage() {
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
                     aria-label="Date of birth"
-                    className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                    className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
                   />
                   <input
                     type="password"
@@ -843,13 +835,13 @@ export function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password (8+ chars)"
-                    className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                    className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
                   />
                 </div>
 
                 {needsParentConsent && (
-                  <div className="rounded-2xl border border-[#F0D1AD] bg-[#FDF3E7] p-3.5">
-                    <p className="text-xs font-bold text-[#945418]">
+                  <div className="rounded-xl border border-[#F7C547]/35 bg-[#F7C547]/10 p-3.5">
+                    <p className="text-xs font-bold text-[#F7C547]">
                       Under 18 (Age {computedAge}) — Parent Gmail Required
                     </p>
                     <input
@@ -858,7 +850,7 @@ export function RegisterPage() {
                       value={parentEmail}
                       onChange={(e) => setParentEmail(e.target.value)}
                       placeholder="parent@gmail.com"
-                      className="mt-2 w-full rounded-xl border border-[#E5B883] bg-white px-3.5 py-2 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                      className="mt-2 w-full rounded-xl border border-[#F7C547]/40 bg-[#11131A] px-3.5 py-2 text-sm text-[#F4F5F7] focus:border-[#F7C547] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C547]/40"
                     />
                   </div>
                 )}
@@ -866,7 +858,7 @@ export function RegisterPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-full bg-[#141513] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#DF7A47] disabled:opacity-60"
+                  className="w-full rounded-xl bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#08100C] transition hover:bg-[#52F27A] disabled:opacity-60"
                 >
                   {submitting
                     ? "Submitting..."
@@ -877,15 +869,15 @@ export function RegisterPage() {
               </form>
             </>
           ) : (
-            <p className="mt-4 rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] p-3.5 text-center text-xs text-[#686A63]">
+            <p className="mt-4 rounded-xl border border-white/[0.08] bg-[#171A23] p-3.5 text-center text-xs text-[#8A909E]">
               Only Google-verified sign-ups are enabled. Users under 18 require parental Gmail
               consent after choosing their role and date of birth.
             </p>
           )}
 
-          <p className="mt-5 text-center text-sm text-[#686A63]">
+          <p className="mt-5 text-center text-sm text-[#8A909E]">
             Already verified?{" "}
-            <Link to="/login" className="font-semibold text-[#141513] underline">
+            <Link to="/login" className="font-semibold text-[#2BE39B] hover:underline">
               Sign in
             </Link>
           </p>

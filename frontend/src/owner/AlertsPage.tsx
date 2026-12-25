@@ -73,16 +73,16 @@ export function AlertsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#686A63]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A909E]">
             Early-Warning Signals
           </p>
-          <h1 className="mt-1 text-3xl font-bold text-[#141513]">Risk Action Centre</h1>
+          <h1 className="mt-1 text-3xl font-bold text-[#F4F5F7]">Risk Action Centre</h1>
         </div>
         <button
           type="button"
           disabled={evaluating}
           onClick={() => void handleEvaluate()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A] disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${evaluating ? "animate-spin" : ""}`} />
           <span>{evaluating ? "Scoring Portfolio..." : "Evaluate Risks Now"}</span>
@@ -109,8 +109,8 @@ export function AlertsPage() {
               }}
               className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                 riskType === t.val
-                  ? "border-[#C85A32] bg-[#FDF2ED] text-[#C85A32]"
-                  : "border-[#DDD5C7] bg-[#FFFDF9] text-[#525852]"
+                  ? "border-[#2BE39B] bg-[#FF6A4D]/15 text-[#2BE39B]"
+                  : "border-white/[0.1] bg-[#11131A] text-[#B4BAC6]"
               }`}
             >
               {t.label}
@@ -129,8 +129,8 @@ export function AlertsPage() {
               }}
               className={`rounded-xl border px-3 py-2 text-xs font-semibold capitalize ${
                 statusFilter === st
-                  ? "border-[#171A18] bg-[#171A18] text-white"
-                  : "border-[#DDD5C7] bg-[#FFFDF9] text-[#525852]"
+                  ? "border-[#2BE39B] bg-[#2BE39B] text-[#090A0E]"
+                  : "border-white/[0.1] bg-[#11131A] text-[#B4BAC6]"
               }`}
             >
               {st}
@@ -140,7 +140,7 @@ export function AlertsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#6B7069]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-8 text-center text-sm text-[#8A909E]">
           Loading risk alerts...
         </div>
       ) : alerts.length === 0 ? (
@@ -154,28 +154,28 @@ export function AlertsPage() {
           {alerts.map((alert) => (
             <div
               key={alert.id}
-              className="rounded-2xl border border-[#E4DDD0] bg-[#FFFDF9] p-5"
+              className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-dot rounded-full bg-[#141513] px-3 py-0.5 text-xs text-white">
+                  <span className="font-dot rounded-full bg-[#171A23] border border-white/[0.1] px-3 py-0.5 text-xs text-[#F4F5F7]">
                     {alert.score}/100
                   </span>
                   <StatusBadge value={alert.urgency} />
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#C85A32]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#2BE39B]">
                     {alert.risk_type} Risk
                   </span>
-                  <span className="text-xs text-[#6B7069]">• {alert.property_name}</span>
+                  <span className="text-xs text-[#8A909E]">• {alert.property_name}</span>
                 </div>
-                <span className="text-xs text-[#6B7069]">
+                <span className="text-xs text-[#8A909E]">
                   Detected {formatDate(alert.detected_at)}
                 </span>
               </div>
 
               <div className="mt-3 space-y-2">
-                <p className="text-sm font-semibold text-[#171A18]">{alert.reason}</p>
-                <div className="rounded-xl border border-[#E4DDD0] bg-[#F6F3EC] px-4 py-2.5 text-xs text-[#171A18]">
-                  <span className="font-bold uppercase tracking-wider text-[#1E7A56]">
+                <p className="text-sm font-semibold text-[#F4F5F7]">{alert.reason}</p>
+                <div className="rounded-xl border border-white/[0.08] bg-[#171A23] px-4 py-2.5 text-xs text-[#F4F5F7]">
+                  <span className="font-bold uppercase tracking-wider text-[#2BE39B]">
                     Recommended Action:{" "}
                   </span>
                   <span>{alert.recommended_action}</span>
@@ -188,7 +188,7 @@ export function AlertsPage() {
                     <button
                       type="button"
                       onClick={() => void updateAlert(alert.id, "acknowledged")}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#DDD5C7] bg-[#FBF9F4] px-3 py-1.5 text-xs font-semibold text-[#171A18] hover:bg-[#EAE3D7]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/[0.1] bg-[#171A23] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:bg-[#1E222E]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>Acknowledge</span>
@@ -197,7 +197,7 @@ export function AlertsPage() {
                   <button
                     type="button"
                     onClick={() => void updateAlert(alert.id, "resolved")}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#1E7A56] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#176144]"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#2BE39B] px-3.5 py-1.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>Mark Resolved</span>

@@ -62,7 +62,7 @@ export function ParentConsentPage() {
         },
       });
       gsi.renderButton(gsiRef.current, {
-        theme: "outline",
+        theme: "filled_black",
         size: "large",
         shape: "pill",
         text: "continue_with",
@@ -125,27 +125,29 @@ export function ParentConsentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F2F1EC] px-4 py-10 text-[#141513]">
-      <div className="mx-auto max-w-xl rounded-[28px] border border-[#E3E1D8] bg-[#FAF9F6] p-7 sm:p-10">
+    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] px-4 py-10 text-[#F4F5F7]">
+      <div className="mx-auto max-w-xl rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#141513] text-xs font-extrabold text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2BE39B] to-[#8B7CFF] text-xs font-extrabold text-[#090A0E]">
               PG
             </div>
-            <span className="font-display text-sm font-bold">PGPilot Vitals</span>
+            <span className="font-display text-sm font-bold">PGPilot AI</span>
           </div>
-          <span className="rounded-full bg-[#FDF3E7] px-3 py-1 text-[11px] font-semibold text-[#945418]">
+          <span className="rounded-full border border-[#F7C547]/35 bg-[#F7C547]/10 px-3 py-1 text-[11px] font-semibold text-[#F7C547]">
             Parental Gmail Consent
           </span>
         </div>
 
         {loading ? (
-          <p className="mt-8 text-center text-sm text-[#686A63]">Validating consent token...</p>
+          <p className="mt-8 text-center text-sm text-[#8A909E]">Validating consent token...</p>
         ) : outcome ? (
           <div className="mt-8 space-y-4">
             <div
-              className={`rounded-[22px] p-6 ${
-                outcome.status === "approved" ? "signal-grad-olive" : "signal-grad-rose"
+              className={`rounded-2xl border p-6 ${
+                outcome.status === "approved"
+                  ? "border-[#2BE39B]/35 bg-[#2BE39B]/10 text-[#2BE39B]"
+                  : "border-[#FF6A4D]/35 bg-[#FF6A4D]/12 text-[#FF8770]"
               }`}
             >
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
@@ -156,11 +158,11 @@ export function ParentConsentPage() {
                 )}
                 <span>Consent {outcome.status}</span>
               </div>
-              <p className="mt-2 text-base font-bold">{outcome.message}</p>
+              <p className="mt-2 text-base font-bold text-[#F4F5F7]">{outcome.message}</p>
             </div>
             <Link
               to="/login"
-              className="inline-flex rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white"
+              className="inline-flex rounded-xl bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#08100C]"
             >
               Go to PGPilot Sign In
             </Link>
@@ -168,51 +170,51 @@ export function ParentConsentPage() {
         ) : !details ? (
           <div className="mt-8 space-y-4">
             <ToastBanner message={error} />
-            <Link to="/login" className="text-xs font-semibold underline">
+            <Link to="/login" className="text-xs font-semibold text-[#2BE39B] underline">
               Return to Sign In
             </Link>
           </div>
         ) : (
           <form onSubmit={handleApprove} className="mt-6 space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-[#141513]">
+              <h1 className="text-2xl font-bold text-[#F4F5F7]">
                 Approve Under-18 Account Request
               </h1>
-              <p className="mt-1 text-xs text-[#686A63]">
+              <p className="mt-1 text-xs text-[#8A909E]">
                 Expires {formatDate(details.expires_at)}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E3E1D8] bg-[#F2F1EC] p-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-[#171A23] p-4 text-xs">
               <div>
-                <span className="text-[#686A63]">Applicant Name</span>
-                <p className="mt-0.5 font-bold text-[#141513]">{details.minor_full_name}</p>
+                <span className="text-[#8A909E]">Applicant Name</span>
+                <p className="mt-0.5 font-bold text-[#F4F5F7]">{details.minor_full_name}</p>
               </div>
               <div>
-                <span className="text-[#686A63]">Age &amp; Role</span>
-                <p className="mt-0.5 font-bold capitalize text-[#141513]">
+                <span className="text-[#8A909E]">Age &amp; Role</span>
+                <p className="mt-0.5 font-bold capitalize text-[#F4F5F7]">
                   Age {details.minor_age} · {details.minor_role}
                 </p>
               </div>
               <div>
-                <span className="text-[#686A63]">Applicant Email</span>
-                <p className="mt-0.5 font-mono text-[#141513]">{details.minor_email_masked}</p>
+                <span className="text-[#8A909E]">Applicant Email</span>
+                <p className="mt-0.5 font-mono text-[#F4F5F7]">{details.minor_email_masked}</p>
               </div>
               <div>
-                <span className="text-[#686A63]">Parent Gmail Required</span>
-                <p className="mt-0.5 font-mono text-[#141513]">{details.parent_email_masked}</p>
+                <span className="text-[#8A909E]">Parent Gmail Required</span>
+                <p className="mt-0.5 font-mono text-[#2BE39B]">{details.parent_email_masked}</p>
               </div>
             </div>
 
             <ToastBanner message={error} onDismiss={() => setError(null)} />
 
             {details.google_verification_required && (
-              <div className="rounded-2xl border border-[#E3E1D8] bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#141513]">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#F4F5F7]">
                   {parentGoogleToken ? (
-                    <ShieldCheck className="h-4 w-4 text-[#2F5B12]" />
+                    <ShieldCheck className="h-4 w-4 text-[#2BE39B]" />
                   ) : (
-                    <ShieldAlert className="h-4 w-4 text-[#DF7A47]" />
+                    <ShieldAlert className="h-4 w-4 text-[#F7C547]" />
                   )}
                   <span>
                     {parentGoogleToken
@@ -227,7 +229,7 @@ export function ParentConsentPage() {
             )}
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#686A63]">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#8A909E]">
                 Parent / Legal Guardian Full Name
               </label>
               <input
@@ -237,11 +239,11 @@ export function ParentConsentPage() {
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
                 placeholder="Rajesh Sharma"
-                className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
               />
             </div>
 
-            <label className="flex items-start gap-2.5 rounded-2xl border border-[#E3E1D8] bg-white p-3.5 text-xs text-[#141513]">
+            <label className="flex items-start gap-2.5 rounded-2xl border border-white/[0.08] bg-[#171A23] p-3.5 text-xs text-[#C2C7D2]">
               <input
                 type="checkbox"
                 required
@@ -251,8 +253,8 @@ export function ParentConsentPage() {
               />
               <span>
                 I confirm I am the parent or legal guardian of{" "}
-                <strong>{details.minor_full_name}</strong> and consent to activating their PGPilot
-                Vitals {details.minor_role} account.
+                <strong className="text-white">{details.minor_full_name}</strong> and consent to
+                activating their PGPilot AI {details.minor_role} account.
               </span>
             </label>
 
@@ -261,7 +263,7 @@ export function ParentConsentPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleReject()}
-                className="rounded-full border border-[#F2BDCA] bg-[#FCEAEF] px-5 py-2.5 text-xs font-semibold text-[#9F2643]"
+                className="rounded-xl border border-[#FF6A4D]/35 bg-[#FF6A4D]/12 px-5 py-2.5 text-xs font-semibold text-[#FF8770]"
               >
                 Decline
               </button>
@@ -272,7 +274,7 @@ export function ParentConsentPage() {
                   !agreed ||
                   (details.google_verification_required && !parentGoogleToken)
                 }
-                className="flex-1 rounded-full bg-[#141513] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-50"
+                className="flex-1 rounded-xl bg-[#2BE39B] px-5 py-2.5 text-sm font-bold text-[#08100C] hover:bg-[#52F27A] disabled:opacity-50"
               >
                 {submitting ? "Approving..." : "Approve & Activate Account"}
               </button>

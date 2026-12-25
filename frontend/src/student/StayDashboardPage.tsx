@@ -79,8 +79,8 @@ export function StayDashboardPage() {
 
   if (loading) {
     return (
-      <div className="rounded-[24px] border border-[#E3E1D8] bg-[#FAF9F6] p-10 text-center text-sm text-[#686A63]">
-        Loading your Resident Signals...
+      <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-10 text-center text-sm text-[#8A909E]">
+        Loading your Resident Bento telemetry...
       </div>
     );
   }
@@ -90,16 +90,18 @@ export function StayDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <section className="grid gap-4 lg:grid-cols-12 lg:items-end">
-        <h1 className="text-3xl font-bold leading-[1.08] tracking-tight text-[#141513] sm:text-4xl lg:col-span-6">
-          Your PG stay,
-          <br />
-          read as live signals.
-        </h1>
-        <p className="text-sm leading-relaxed text-[#686A63] lg:col-span-6">
-          Track your verified bed allocation, settle rent with HMAC-verified Razorpay checkout, and
-          follow maintenance tickets in real time.
-        </p>
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2BE39B]">
+            Resident Telemetry
+          </p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#F4F5F7] sm:text-4xl">
+            Digital Resident Pass
+          </h1>
+          <p className="mt-1 text-xs text-[#8A909E]">
+            Live bed allocation, HMAC-verified Razorpay checkout, and maintenance queue.
+          </p>
+        </div>
       </section>
 
       <ToastBanner message={error} onDismiss={() => setError(null)} />
@@ -113,80 +115,85 @@ export function StayDashboardPage() {
         />
       ) : (
         <>
-          {/* Tactile Signal Matrix Atmospheric Resident Pass */}
-          <section className="signal-grad-amber rounded-[26px] p-6 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+          {/* Obsidian Bento Resident Pass */}
+          <section className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11131A] p-6 sm:p-8">
+            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#8B7CFF]/15 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-12 left-1/3 h-40 w-40 rounded-full bg-[#2BE39B]/10 blur-3xl" />
+
+            <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white/90">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#2BE39B]">
                   <Shield className="h-3.5 w-3.5" />
-                  <span>Digital Resident Pass</span>
+                  <span>Verified Allocation</span>
                 </div>
-                <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{active.property_name}</h2>
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-white/90">
-                  <MapPin className="h-3.5 w-3.5" />
+                <h2 className="mt-2 text-2xl font-bold text-[#F4F5F7] sm:text-3xl">
+                  {active.property_name}
+                </h2>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#8A909E]">
+                  <MapPin className="h-3.5 w-3.5 text-[#8B7CFF]" />
                   <span>{active.property_area ?? "Registered PG"}</span>
                 </p>
               </div>
               <StatusBadge value={active.status} />
             </div>
 
-            <div className="mt-6 grid gap-4 rounded-2xl border border-white/25 bg-white/15 p-5 backdrop-blur-sm sm:grid-cols-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+            <div className="relative mt-6 grid gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl bg-[#8B7CFF] p-4 text-[#090A0E]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#090A0E]/80">
                   Room &amp; Bed
                 </p>
-                <p className="font-dot mt-1 text-2xl text-white">
+                <p className="font-mono mt-1 text-2xl font-extrabold">
                   R{active.room_number} · {active.bed_label}
                 </p>
               </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+              <div className="rounded-2xl bg-[#52F27A] p-4 text-[#090A0E]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#090A0E]/80">
                   Monthly Rent
                 </p>
-                <p className="font-dot mt-1 text-2xl text-white">
+                <p className="font-mono mt-1 text-2xl font-extrabold tabular-nums">
                   {formatINR(active.monthly_rent)}
                 </p>
               </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A909E]">
                   Security Deposit
                 </p>
-                <p className="font-dot mt-1 text-2xl text-white">
+                <p className="font-mono mt-1 text-xl font-bold text-[#F4F5F7] tabular-nums">
                   {formatINR(active.security_deposit_amount)}
                 </p>
-                <p className="text-[11px] capitalize text-white/85">
+                <p className="mt-0.5 text-[11px] capitalize text-[#2BE39B]">
                   {active.deposit_status.replace(/_/g, " ")}
                 </p>
               </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A909E]">
                   Move-In Date
                 </p>
-                <p className="mt-1 text-base font-bold text-white">
+                <p className="mt-1 text-base font-bold text-[#F4F5F7]">
                   {formatDate(active.move_in_date)}
                 </p>
-                <p className="text-[11px] text-white/85">
+                <p className="mt-0.5 text-[11px] text-[#8A909E]">
                   Cycle: {active.billing_cycle_day}th monthly
                 </p>
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
               {active.expected_move_out_date ? (
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/20 px-4 py-1.5 text-xs font-semibold">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#F7C547]/35 bg-[#F7C547]/15 px-4 py-1.5 text-xs font-semibold text-[#F7C547]">
                   <CalendarClock className="h-4 w-4" />
                   <span>Scheduled Move-Out: {formatDate(active.expected_move_out_date)}</span>
                 </div>
               ) : (
-                <span className="text-xs text-white/90">
-                  Need to vacate? Give advance notice in one step.
+                <span className="text-xs text-[#8A909E]">
+                  Need to vacate? Schedule advance notice in one step.
                 </span>
               )}
 
               <button
                 type="button"
                 onClick={() => setNoticeOpen(true)}
-                className="rounded-full bg-[#141513] px-5 py-2 text-xs font-semibold text-white transition hover:bg-white hover:text-[#141513]"
+                className="rounded-full border border-white/[0.12] bg-[#171A23] px-5 py-2 text-xs font-semibold text-[#F4F5F7] transition hover:border-[#2BE39B] hover:text-[#2BE39B]"
               >
                 {active.expected_move_out_date ? "Update Notice" : "Submit Move-Out Notice"}
               </button>
@@ -210,17 +217,17 @@ export function StayDashboardPage() {
               label="Billing Cycle Day"
               value={`${active.billing_cycle_day}th`}
               hint="Monthly rent cycle"
-              accent="sage"
+              accent="violet"
             />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-[22px] border border-[#E3E1D8] bg-[#FAF9F6] p-6">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#141513]">Upcoming Invoices</h2>
+                <h2 className="text-base font-bold text-[#F4F5F7]">Upcoming Invoices</h2>
                 <Link
                   to="/student/payments"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#141513] underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2BE39B] hover:underline"
                 >
                   <span>Pay or View Receipts</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -228,23 +235,23 @@ export function StayDashboardPage() {
               </div>
               <div className="mt-4 space-y-2.5">
                 {openLedgers.length === 0 ? (
-                  <p className="rounded-2xl border border-[#CDE5AF] bg-[#EEF7E2] px-4 py-3 text-xs font-semibold text-[#2F5B12]">
+                  <p className="rounded-xl border border-[#2BE39B]/25 bg-[#2BE39B]/10 px-4 py-3 text-xs font-semibold text-[#2BE39B]">
                     All rent &amp; deposit invoices are settled.
                   </p>
                 ) : (
                   openLedgers.slice(0, 3).map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between rounded-2xl border border-[#E3E1D8] bg-white px-4 py-3"
+                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#171A23] px-4 py-3"
                     >
                       <div>
-                        <p className="text-sm font-semibold capitalize text-[#141513]">
+                        <p className="text-sm font-semibold capitalize text-[#F4F5F7]">
                           {item.charge_type.replace(/_/g, " ")}
                         </p>
-                        <p className="text-xs text-[#686A63]">Due {formatDate(item.due_date)}</p>
+                        <p className="text-xs text-[#8A909E]">Due {formatDate(item.due_date)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-mono text-sm font-bold text-[#141513] tabular-nums">
+                        <p className="font-mono text-sm font-bold text-[#F4F5F7] tabular-nums">
                           {formatINR(item.balance_due)}
                         </p>
                         <StatusBadge value={item.status} />
@@ -255,19 +262,19 @@ export function StayDashboardPage() {
               </div>
               <Link
                 to="/student/payments"
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#141513] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#DF7A47]"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A]"
               >
                 <CreditCard className="h-4 w-4" />
                 <span>Open Rent &amp; Razorpay Checkout</span>
               </Link>
             </div>
 
-            <div className="rounded-[22px] border border-[#E3E1D8] bg-[#FAF9F6] p-6">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#141513]">Active Complaints</h2>
+                <h2 className="text-base font-bold text-[#F4F5F7]">Active Complaints</h2>
                 <Link
                   to="/student/complaints"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#141513] underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2BE39B] hover:underline"
                 >
                   <span>All Tickets</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -275,18 +282,18 @@ export function StayDashboardPage() {
               </div>
               <div className="mt-4 space-y-2.5">
                 {openComplaints.length === 0 ? (
-                  <p className="rounded-2xl bg-[#F2F1EC] px-4 py-3 text-xs text-[#686A63]">
+                  <p className="rounded-xl border border-white/[0.08] bg-[#171A23] px-4 py-3 text-xs text-[#8A909E]">
                     No active maintenance tickets right now.
                   </p>
                 ) : (
                   openComplaints.slice(0, 3).map((cmp) => (
                     <div
                       key={cmp.id}
-                      className="flex items-center justify-between rounded-2xl border border-[#E3E1D8] bg-white px-4 py-3"
+                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#171A23] px-4 py-3"
                     >
                       <div className="min-w-0 pr-3">
-                        <p className="truncate text-sm font-semibold text-[#141513]">{cmp.title}</p>
-                        <p className="text-xs capitalize text-[#686A63]">
+                        <p className="truncate text-sm font-semibold text-[#F4F5F7]">{cmp.title}</p>
+                        <p className="text-xs capitalize text-[#8A909E]">
                           {cmp.category} •{" "}
                           {cmp.assigned_to_name ? cmp.assigned_to_name : "Awaiting assignment"}
                         </p>
@@ -298,9 +305,9 @@ export function StayDashboardPage() {
               </div>
               <Link
                 to="/student/complaints"
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#E3E1D8] bg-[#F2F1EC] px-5 py-2.5 text-xs font-semibold text-[#141513] transition hover:border-[#141513]"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/[0.1] bg-[#171A23] px-5 py-2.5 text-xs font-semibold text-[#F4F5F7] transition hover:border-white/25"
               >
-                <Wrench className="h-4 w-4" />
+                <Wrench className="h-4 w-4 text-[#8B7CFF]" />
                 <span>Log Maintenance Ticket</span>
               </Link>
             </div>
@@ -309,16 +316,16 @@ export function StayDashboardPage() {
       )}
 
       {data && data.past_tenancies.length > 0 && (
-        <section className="rounded-[22px] border border-[#E3E1D8] bg-[#FAF9F6] p-6">
-          <h2 className="text-base font-bold text-[#141513]">Past Stays</h2>
-          <div className="mt-3 divide-y divide-[#E3E1D8]">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-6">
+          <h2 className="text-base font-bold text-[#F4F5F7]">Past Stays</h2>
+          <div className="mt-3 divide-y divide-white/[0.06]">
             {data.past_tenancies.map((t) => (
               <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <div>
-                  <p className="font-semibold text-[#141513]">
+                  <p className="font-semibold text-[#F4F5F7]">
                     {t.property_name} — Room {t.room_number} Bed {t.bed_label}
                   </p>
-                  <p className="text-xs text-[#686A63]">
+                  <p className="text-xs text-[#8A909E]">
                     {formatDate(t.move_in_date)} → {formatDate(t.actual_move_out_date)}
                   </p>
                 </div>
@@ -337,7 +344,7 @@ export function StayDashboardPage() {
       >
         <form onSubmit={handleNoticeSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#686A63]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#8A909E]">
               Expected Move-Out Date
             </label>
             <input
@@ -345,11 +352,11 @@ export function StayDashboardPage() {
               required
               value={moveOutDate}
               onChange={(e) => setMoveOutDate(e.target.value)}
-              className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#686A63]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#8A909E]">
               Reason (Optional)
             </label>
             <textarea
@@ -357,13 +364,13 @@ export function StayDashboardPage() {
               value={noticeReason}
               onChange={(e) => setNoticeReason(e.target.value)}
               placeholder="Internship completed, relocating, etc."
-              className="w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm focus:border-[#141513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141513]/30"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-[#141513] px-5 py-3 text-sm font-semibold text-white hover:bg-[#DF7A47] disabled:opacity-60"
+            className="w-full rounded-full bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
           >
             {submitting ? "Submitting..." : "Confirm Move-Out Notice"}
           </button>
