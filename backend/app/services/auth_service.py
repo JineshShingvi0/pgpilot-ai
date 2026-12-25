@@ -13,6 +13,7 @@ from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.dependencies import is_user_platform_admin
 from app.core.redis_client import is_jti_revoked, revoke_jti
 from app.core.security import (
     SecurityError,
@@ -137,6 +138,13 @@ async def _issue_and_send_parent_consent(
     )
 
 
+def build_user_out(user: User) -> UserOut:
+    """Serialize User ORM into UserOut with runtime-evaluated is_admin flag."""
+    out = UserOut.model_validate(user)
+    out.is_admin = is_user_platform_admin(user)
+    return out
+
+
 class AuthService:
     """Handles registration, login, Google Sign-In, age/consent checks, and JWT rotation."""
 
@@ -199,7 +207,7 @@ class AuthService:
                 db, minor=user, parent_email=parent_email, minor_age=age
             )
             return AuthTokenResponse(
-                user=UserOut.model_validate(user),
+                user=build_user_out(user),
                 requires_parent_consent=True,
                 parent_email_masked=mask_email(parent_email),
                 consent_email_sent=sent,
@@ -208,7 +216,7 @@ class AuthService:
         access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
         refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
         return AuthTokenResponse(
-            user=UserOut.model_validate(user),
+            user=build_user_out(user),
             access_token=access_token,
             refresh_token=refresh_token,
             expires_in=expires_in,
@@ -248,7 +256,7 @@ class AuthService:
         access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
         refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
         return AuthTokenResponse(
-            user=UserOut.model_validate(user),
+            user=build_user_out(user),
             access_token=access_token,
             refresh_token=refresh_token,
             expires_in=expires_in,
@@ -373,7 +381,7 @@ class AuthService:
         refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
         return GoogleAuthResponse(
             requires_onboarding=False,
-            user=UserOut.model_validate(user),
+            user=build_user_out(user),
             access_token=access_token,
             refresh_token=refresh_token,
             expires_in=expires_in,

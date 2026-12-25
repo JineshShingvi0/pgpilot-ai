@@ -27,7 +27,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('owner', 'student')", name="ck_users_role"),
+        CheckConstraint("role IN ('owner', 'student', 'admin')", name="ck_users_role"),
         CheckConstraint("auth_provider IN ('local', 'google')", name="ck_users_auth_provider"),
         CheckConstraint(
             "consent_status IN ('not_required', 'pending_parent_consent', 'approved', 'rejected')",

@@ -1,4 +1,4 @@
-export type UserRole = "owner" | "student";
+export type UserRole = "owner" | "student" | "admin";
 
 export type ConsentStatus =
   | "not_required"
@@ -12,6 +12,7 @@ export interface UserProfile {
   email: string;
   phone: string;
   role: UserRole;
+  is_admin?: boolean;
   auth_provider?: "local" | "google";
   email_verified?: boolean;
   is_minor?: boolean;
@@ -496,6 +497,96 @@ export interface UPISubmissionOut {
   review_notes: string | null;
   reviewed_at: string | null;
   created_at: string;
+}
+
+export interface PlatformMonetizationOut {
+  rent_commission_percent: number;
+  move_in_booking_fee: number;
+  per_bed_saas_fee: number;
+  updated_at: string;
+}
+
+export interface AdminPlatformKPIs {
+  total_owners: number;
+  active_owners: number;
+  total_students: number;
+  active_students: number;
+  onboarded_residents: number;
+  pending_consent_students: number;
+  total_properties: number;
+  total_beds: number;
+  occupied_beds: number;
+  occupancy_rate: number;
+  total_gmv_collected: number;
+  total_platform_earned: number;
+  accrued_unsettled: number;
+  settled_revenue: number;
+  rent_commission_earned: number;
+  move_in_fees_earned: number;
+  saas_fees_earned: number;
+  projected_monthly_saas: number;
+}
+
+export interface AdminOwnerRow {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  is_active: boolean;
+  email_verified: boolean;
+  properties_count: number;
+  total_beds: number;
+  occupied_beds: number;
+  active_residents: number;
+  gmv_collected: number;
+  platform_earned: number;
+  accrued_unsettled: number;
+  created_at: string;
+}
+
+export interface AdminStudentRow {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  auth_provider: string;
+  email_verified: boolean;
+  consent_status: string;
+  is_active: boolean;
+  active_pg_name: string | null;
+  active_unit: string | null;
+  created_at: string;
+}
+
+export interface PlatformEarningOut {
+  id: string;
+  source_type: "rent_commission" | "move_in_fee" | "saas_subscription";
+  owner_id: string;
+  owner_name: string;
+  property_id: string | null;
+  property_name: string | null;
+  reference_id: string;
+  gross_amount: number;
+  commission_rate: number;
+  earned_amount: number;
+  description: string;
+  status: "accrued" | "settled";
+  settled_at: string | null;
+  created_at: string;
+}
+
+export interface AdminOverviewResponse {
+  kpis: AdminPlatformKPIs;
+  monetization: PlatformMonetizationOut;
+  owners: AdminOwnerRow[];
+  students: AdminStudentRow[];
+  earnings: PlatformEarningOut[];
+}
+
+export interface AdminActionResponse {
+  message: string;
+  affected_count: number;
+  amount_inr: number;
 }
 
 export interface PGDiscoveryRoomOption {

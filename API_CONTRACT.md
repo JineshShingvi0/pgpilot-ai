@@ -1257,3 +1257,13 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 - **Auth:** `owner`
 - **Request Body:** `{ "status": "approved" | "rejected", "review_notes" }`
 - **Behavior:** If `approved`, captures `upi_manual` payment with UTR reference and issues an immutable receipt atomically.
+
+---
+
+## 12. Founder / Platform Admin & Monetization (Strictly `ADMIN_EMAILS` Allowlisted)
+
+- `GET /api/admin/overview` — Registered owners, onboarded students, portfolio capacity, GMV, and commission/SaaS earnings breakdown.
+- `PATCH /api/admin/monetization` — Update `rent_commission_percent`, `move_in_booking_fee`, and `per_bed_saas_fee`.
+- `POST /api/admin/earnings/backfill` — Compute missing commission and move-in fee entries for existing payments and tenancies.
+- `POST /api/admin/earnings/generate-saas` — Generate monthly per-bed SaaS invoices per owner idempotently.
+- `POST /api/admin/earnings/{earning_id}/settle` & `POST /api/admin/earnings/settle-owner/{owner_id}` — Mark accrued platform earnings as settled.

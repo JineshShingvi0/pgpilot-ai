@@ -29,6 +29,7 @@ from app.schemas.tenancy import (
     SettlementOut,
     TenancyOut,
 )
+from app.services.admin_service import AdminService
 
 
 def _prorate_first_month_rent(monthly_rent: Decimal, move_in_date: date) -> Decimal:
@@ -209,6 +210,13 @@ class TenancyService:
             db.add(rent_ledger)
             created_ledgers.append(rent_ledger)
 
+        await AdminService.accrue_move_in_fee(
+            db,
+            tenancy_id=tenancy.id,
+            owner_id=owner_id,
+            property_id=prop.id,
+            property_name=prop.name,
+        )
         await db.commit()
         await db.refresh(tenancy)
         for ledger in created_ledgers:

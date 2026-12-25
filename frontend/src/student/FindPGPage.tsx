@@ -183,9 +183,9 @@ export function FindPGPage() {
       <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
 
       {/* Search & Locality Filter Panel */}
-      <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11131A] p-5">
-        <form onSubmit={handleSearchSubmit} className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-5">
+      <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11131A] p-4 sm:p-5">
+        <form onSubmit={handleSearchSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative sm:col-span-2 lg:col-span-4">
             <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8A909E]" />
             <input
               type="text"
@@ -204,7 +204,7 @@ export function FindPGPage() {
               setRoomTypeFilter(val);
               void loadAll({ roomType: val });
             }}
-            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 md:col-span-2"
+            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 lg:col-span-2"
           >
             <option value="">Any Room</option>
             <option value="single">Single (1 person)</option>
@@ -221,7 +221,7 @@ export function FindPGPage() {
               setGenderFilter(val);
               void loadAll({ gender: val });
             }}
-            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 md:col-span-2"
+            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 lg:col-span-2"
           >
             <option value="">All Genders</option>
             <option value="coed">Co-Ed</option>
@@ -236,14 +236,14 @@ export function FindPGPage() {
             value={maxRentFilter}
             onChange={(e) => setMaxRentFilter(e.target.value)}
             placeholder="Max Rent (₹)"
-            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 md:col-span-2"
+            className="rounded-xl border border-white/[0.1] bg-[#171A23] px-3.5 py-2.5 text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 lg:col-span-2"
           />
 
           <button
             type="submit"
-            className="rounded-xl bg-[#2BE39B] px-4 py-2.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A] md:col-span-1"
+            className="rounded-xl bg-[#2BE39B] px-4 py-2.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A] sm:col-span-2 lg:col-span-2"
           >
-            Search
+            Search PGs
           </button>
         </form>
 
@@ -340,7 +340,7 @@ export function FindPGPage() {
                 </div>
 
                 {/* Key Terms: Rent, Deposit, Rent Due Window */}
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   <div className="rounded-xl border border-white/[0.08] bg-[#171A23] p-3">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8A909E]">
                       Monthly Rent

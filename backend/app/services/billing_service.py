@@ -50,6 +50,7 @@ from app.schemas.billing import (
     VerifyPaymentRequest,
     WebhookAckResponse,
 )
+from app.services.admin_service import AdminService
 
 
 async def _next_receipt_number(db: AsyncSession) -> str:
@@ -500,6 +501,9 @@ class BillingService:
             issued_at=now,
         )
         db.add(receipt)
+        await AdminService.accrue_payment_commission(
+            db, payment=payment, property_id=ledger.property_id
+        )
         await db.commit()
         await db.refresh(payment)
         await db.refresh(receipt)

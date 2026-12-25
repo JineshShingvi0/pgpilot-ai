@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
@@ -39,10 +40,12 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     ENABLE_DOCS: bool = True
 
-    ALLOWED_ORIGINS: list[str] = Field(
+    ALLOWED_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]
     )
-    TRUSTED_HOSTS: list[str] = Field(default_factory=lambda: ["localhost", "127.0.0.1"])
+    TRUSTED_HOSTS: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1"]
+    )
 
     RATE_LIMIT_ENABLED: bool = True
     MAX_REQUEST_BODY_BYTES: int = Field(default=1_048_576, ge=1024, le=10_485_760)
@@ -78,6 +81,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, ge=1, le=30)
     GOOGLE_CLIENT_ID: str = ""
     ALLOW_PASSWORD_REGISTRATION: bool = True
+    ADMIN_EMAILS: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     # Parental Gmail Consent (SMTP)
     FRONTEND_BASE_URL: str = "http://localhost:5173"
@@ -105,11 +109,18 @@ class Settings(BaseSettings):
     DAILY_RENT_JOB_CRON: str = "5 0 * * *"
     DAILY_RISK_JOB_CRON: str = "0 6 * * *"
 
-    @field_validator("ALLOWED_ORIGINS", "TRUSTED_HOSTS", mode="before")
+    @field_validator("ALLOWED_ORIGINS", "TRUSTED_HOSTS", "ADMIN_EMAILS", mode="before")
     @classmethod
     def _split_csv_list(cls, value: object) -> list[str]:
         if isinstance(value, str):
-            return [item.strip() for item in value.split(",") if item.strip()]
+            stripped = value.strip()
+            if not stripped:
+                return []
+            if stripped.startswith("["):
+                parsed = json.loads(stripped)
+                if isinstance(parsed, list):
+                    return [str(item).strip() for item in parsed if str(item).strip()]
+            return [item.strip() for item in stripped.split(",") if item.strip()]
         if isinstance(value, list):
             return [str(item).strip() for item in value if str(item).strip()]
         raise ValueError("Expected comma-separated string or list of strings")

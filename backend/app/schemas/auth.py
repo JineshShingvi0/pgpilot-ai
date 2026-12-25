@@ -50,7 +50,8 @@ class UserOut(ORMResponseModel):
     full_name: str
     email: EmailStr
     phone: str
-    role: Literal["owner", "student"]
+    role: Literal["owner", "student", "admin"]
+    is_admin: bool = False
     auth_provider: Literal["local", "google"] = "local"
     email_verified: bool = False
     is_minor: bool = False

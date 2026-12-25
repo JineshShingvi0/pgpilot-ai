@@ -118,21 +118,21 @@ export function SlideDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
       <div className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.08] bg-[#11131A] text-[#F4F5F7] shadow-2xl">
-        <div className="flex items-start justify-between border-b border-white/[0.08] px-6 py-5">
-          <div>
+        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0">
             <h3 className="text-lg font-bold text-[#F4F5F7]">{title}</h3>
             {subtitle && <p className="mt-0.5 text-xs text-[#8A909E]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/[0.08] bg-[#171A23] p-2 text-[#8A909E] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/50"
+            className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#171A23] text-[#8A909E] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/50"
             aria-label="Close drawer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-4 py-4 pb-8 sm:px-6 sm:py-5">{children}</div>
       </div>
     </div>
   );

@@ -27,7 +27,7 @@ from app.schemas.auth import (
     TokenRefreshResponse,
     UserOut,
 )
-from app.services.auth_service import AuthService
+from app.services.auth_service import AuthService, build_user_out
 
 router = APIRouter(tags=["Auth"])
 
@@ -151,7 +151,7 @@ async def refresh(
 @router.get("/auth/me", response_model=UserOut)
 async def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
     """Return authenticated user profile."""
-    return UserOut.model_validate(current_user)
+    return build_user_out(current_user)
 
 
 @router.get("/students/lookup", response_model=StudentLookupResponse)

@@ -8,6 +8,7 @@ import {
   LogOut,
   Plus,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   UserCheck,
   Wrench,
@@ -126,6 +127,15 @@ export function OwnerLayout({ children }: { children?: ReactNode }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {user?.is_admin && (
+                  <Link
+                    to="/admin"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F7C547]/40 bg-[#F7C547]/15 px-3.5 py-1.5 text-xs font-bold text-[#F7C547] transition hover:bg-[#F7C547]/25"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>Founder Admin</span>
+                  </Link>
+                )}
                 <Link
                   to="/owner/ai"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#11131A] px-3.5 py-1.5 text-xs font-semibold text-[#F4F5F7] transition hover:border-[#8B7CFF]/50"

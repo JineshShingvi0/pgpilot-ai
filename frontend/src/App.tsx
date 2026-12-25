@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+import { AdminDashboardPage } from "./admin/AdminDashboardPage";
 import { LoginPage, RegisterPage } from "./auth/AuthPages";
 import { ParentConsentPage } from "./auth/ParentConsentPage";
 import { AICopilotPage } from "./owner/AICopilotPage";
@@ -11,7 +12,7 @@ import { OwnerLayout } from "./owner/OwnerLayout";
 import { PaymentsPage } from "./owner/PaymentsPage";
 import { ReportsPage } from "./owner/ReportsPage";
 import { TenanciesPage } from "./owner/TenanciesPage";
-import { AuthProvider, ProtectedRoute, useAuth } from "./shared/auth";
+import { AdminRoute, AuthProvider, ProtectedRoute, useAuth } from "./shared/auth";
 import { StayDashboardPage } from "./student/StayDashboardPage";
 import { FindPGPage } from "./student/FindPGPage";
 import { StudentComplaintsPage } from "./student/StudentComplaintsPage";
@@ -22,6 +23,7 @@ function HomeRedirect() {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.is_admin) return <Navigate to="/admin" replace />;
   return <Navigate to={user.role === "owner" ? "/owner" : "/student"} replace />;
 }
 
@@ -34,6 +36,14 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/parent-consent" element={<ParentConsentPage />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboardPage />
+              </AdminRoute>
+            }
+          />
 
           {/* Owner Command Routes */}
           <Route

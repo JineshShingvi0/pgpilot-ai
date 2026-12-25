@@ -109,7 +109,7 @@ export function StudentComplaintsPage() {
             <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#B4BAC6]">
               Category
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {CATEGORIES.map((cat) => {
                 const Icon = cat.icon;
                 const active = category === cat.id;
@@ -136,7 +136,7 @@ export function StudentComplaintsPage() {
             <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#B4BAC6]">
               Priority
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(["low", "medium", "high", "urgent"] as const).map((p) => (
                 <button
                   key={p}

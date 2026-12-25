@@ -50,8 +50,11 @@ export function ParentConsentPage() {
     let attempts = 0;
     const mount = () => {
       const gsi = window.google?.accounts?.id;
-      if (!gsi || !gsiRef.current) return false;
-      gsiRef.current.innerHTML = "";
+      const el = gsiRef.current;
+      if (!gsi || !el) return false;
+      const measured = el.parentElement?.clientWidth ?? el.clientWidth ?? 340;
+      const btnWidth = Math.min(Math.max(measured, 240), 400);
+      el.innerHTML = "";
       gsi.initialize({
         client_id: clientId,
         callback: (resp) => {
@@ -61,12 +64,12 @@ export function ParentConsentPage() {
           }
         },
       });
-      gsi.renderButton(gsiRef.current, {
+      gsi.renderButton(el, {
         theme: "filled_black",
         size: "large",
-        shape: "pill",
+        shape: "rectangular",
         text: "continue_with",
-        width: 340,
+        width: btnWidth,
       });
       return true;
     };
@@ -125,8 +128,8 @@ export function ParentConsentPage() {
   }
 
   return (
-    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] px-4 py-10 text-[#F4F5F7]">
-      <div className="mx-auto max-w-xl rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10">
+    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] px-4 py-6 text-[#F4F5F7] sm:py-10">
+      <div className="mx-auto max-w-xl rounded-[24px] border border-white/[0.08] bg-[#11131A] p-5 sm:p-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2BE39B] to-[#8B7CFF] text-xs font-extrabold text-[#090A0E]">
@@ -223,7 +226,13 @@ export function ParentConsentPage() {
                   </span>
                 </div>
                 {!parentGoogleToken && (
-                  <div ref={gsiRef} className="mt-3 flex min-h-[44px] justify-center" />
+                  <div className="mt-3 flex justify-center">
+                    <div
+                      ref={gsiRef}
+                      style={{ colorScheme: "light" }}
+                      className="inline-flex min-h-[42px] max-w-full items-center justify-center overflow-hidden rounded-lg border border-white/[0.12] bg-[#131314]"
+                    />
+                  </div>
                 )}
               </div>
             )}

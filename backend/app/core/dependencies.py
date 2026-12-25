@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.redis_client import is_jti_revoked
 from app.core.security import SecurityError, decode_token
@@ -66,6 +67,18 @@ async def get_current_user(
     return user
 
 
+def is_user_platform_admin(user: User) -> bool:
+    """Return True only when user is active, verified/admin-role, and in ADMIN_EMAILS."""
+    if not user.is_active:
+        return False
+    admin_emails = {e.lower().strip() for e in get_settings().ADMIN_EMAILS if e.strip()}
+    if not admin_emails:
+        return False
+    if user.email.lower().strip() not in admin_emails:
+        return False
+    return user.role == "admin" or bool(user.email_verified)
+
+
 async def require_owner(current_user: User = Depends(get_current_user)) -> User:
     """Restrict endpoint strictly to authenticated 'owner' accounts."""
     if current_user.role != "owner":
@@ -82,5 +95,15 @@ async def require_student(current_user: User = Depends(get_current_user)) -> Use
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Student role required for this operation",
+        )
+    return current_user
+
+
+async def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Restrict endpoint strictly to verified platform founder/admin accounts."""
+    if not is_user_platform_admin(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Platform admin access required",
         )
     return current_user

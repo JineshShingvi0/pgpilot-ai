@@ -332,7 +332,7 @@ export function ComplaintsPage() {
       >
         {roomHistory && (
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#171A23] p-4 text-center text-xs">
+            <div className="grid grid-cols-1 gap-2 rounded-2xl bg-[#171A23] p-4 text-center text-xs sm:grid-cols-3">
               <div>
                 <span className="text-[#8A909E]">Total</span>
                 <p className="mt-0.5 font-mono text-lg font-bold">{roomHistory.total_complaints}</p>

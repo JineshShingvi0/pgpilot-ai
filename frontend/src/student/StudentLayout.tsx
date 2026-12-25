@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { CreditCard, Home, LogOut, Search, Wrench } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { CreditCard, Home, LogOut, Search, ShieldCheck, Wrench } from "lucide-react";
+import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../shared/auth";
 
@@ -34,6 +34,15 @@ export function StudentLayout({ children }: { children?: ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2">
+              {user?.is_admin && (
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F7C547]/40 bg-[#F7C547]/15 px-3.5 py-1.5 text-xs font-bold text-[#F7C547] transition hover:bg-[#F7C547]/25"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Founder Admin</span>
+                </Link>
+              )}
               <div className="hidden items-center gap-2 rounded-full border border-white/[0.08] bg-[#11131A] px-3.5 py-1.5 text-xs sm:inline-flex">
                 <span className="h-2 w-2 rounded-full bg-[#2BE39B]" />
                 <span className="font-semibold text-[#F4F5F7]">{user?.full_name}</span>

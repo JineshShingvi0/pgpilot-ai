@@ -16,6 +16,7 @@
     background-color: #090a0e;
     color: #f4f5f7;
     font-variant-numeric: tabular-nums;
+    overflow-x: hidden;
   }
 
   h1,

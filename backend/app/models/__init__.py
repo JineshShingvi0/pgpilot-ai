@@ -12,6 +12,7 @@ from app.models.billing import (
 )
 from app.models.complaint import Complaint
 from app.models.intelligence import AIQueryLog, RiskAlert, WeeklyReport
+from app.models.platform import PlatformConfig, PlatformEarning
 from app.models.property import Bed, Property, Room
 from app.models.request import StayRequest
 from app.models.tenancy import MoveOutSettlement, Tenancy
@@ -38,4 +39,6 @@ __all__ = [
     "RiskAlert",
     "WeeklyReport",
     "AIQueryLog",
+    "PlatformConfig",
+    "PlatformEarning",
 ]

@@ -65,8 +65,11 @@ function GoogleSignInSection({
     let attempts = 0;
     const renderGsi = () => {
       const gsi = window.google?.accounts?.id;
-      if (!gsi || !btnRef.current) return false;
-      btnRef.current.innerHTML = "";
+      const el = btnRef.current;
+      if (!gsi || !el) return false;
+      const measured = el.parentElement?.clientWidth ?? el.clientWidth ?? 340;
+      const btnWidth = Math.min(Math.max(measured, 240), 400);
+      el.innerHTML = "";
       gsi.initialize({
         client_id: clientId,
         callback: async (resp) => {
@@ -95,7 +98,14 @@ function GoogleSignInSection({
                 fullName: result.full_name ?? "PGPilot User",
               });
             } else if (result.user) {
-              navigate(result.user.role === "owner" ? "/owner" : "/student", { replace: true });
+              navigate(
+                result.user.is_admin
+                  ? "/admin"
+                  : result.user.role === "owner"
+                    ? "/owner"
+                    : "/student",
+                { replace: true }
+              );
             }
           } catch (err) {
             onError(err instanceof ApiError ? err.message : "Google authentication failed");
@@ -104,12 +114,12 @@ function GoogleSignInSection({
           }
         },
       });
-      gsi.renderButton(btnRef.current, {
+      gsi.renderButton(el, {
         theme: "filled_black",
         size: "large",
-        shape: "pill",
+        shape: "rectangular",
         text: "continue_with",
-        width: 360,
+        width: btnWidth,
       });
       return true;
     };
@@ -161,10 +171,15 @@ function GoogleSignInSection({
 
   return (
     <div className="space-y-2">
-      <div
-        ref={btnRef}
-        className={`flex min-h-[44px] items-center justify-center ${busy ? "pointer-events-none opacity-60" : ""}`}
-      />
+      <div className="flex w-full justify-center">
+        <div
+          ref={btnRef}
+          style={{ colorScheme: "light" }}
+          className={`inline-flex min-h-[42px] max-w-full items-center justify-center overflow-hidden rounded-lg border border-white/[0.12] bg-[#131314] ${
+            busy ? "pointer-events-none opacity-60" : ""
+          }`}
+        />
+      </div>
       {busy && (
         <p className="text-center text-xs font-medium text-[#2BE39B]">
           Verifying Google account...
@@ -310,7 +325,10 @@ function GoogleOnboardingStep({
           emailSent: Boolean(res.consent_email_sent),
         });
       } else if (res.user) {
-        navigate(res.user.role === "owner" ? "/owner" : "/student", { replace: true });
+        navigate(
+          res.user.is_admin ? "/admin" : res.user.role === "owner" ? "/owner" : "/student",
+          { replace: true }
+        );
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not complete signup");
@@ -441,9 +459,9 @@ function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] px-4 py-6 text-[#F4F5F7] sm:px-8 sm:py-10">
+    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] px-4 py-4 text-[#F4F5F7] sm:px-8 sm:py-6">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2BE39B] to-[#8B7CFF] text-xs font-extrabold text-[#090A0E]">
               PG
@@ -455,47 +473,47 @@ function AuthShell({
           </span>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Portfolio Preview */}
-          <div className="flex flex-col justify-between gap-6 rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10 lg:col-span-6">
+        <div className="grid gap-5 lg:grid-cols-12 lg:items-stretch">
+          {/* Left Portfolio Preview (shows below form on mobile for fast login) */}
+          <div className="order-2 flex flex-col justify-between gap-5 rounded-[24px] border border-white/[0.08] bg-[#11131A] p-5 sm:p-8 lg:order-1 lg:col-span-6">
             <div>
-              <h1 className="text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
+              <h1 className="text-2xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
                 Multi-PG operations,
                 <br />
                 <span className="text-[#2BE39B]">zero blindspots.</span>
               </h1>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-[#8A909E]">
+              <p className="mt-2.5 max-w-md text-sm leading-relaxed text-[#8A909E]">
                 Live property occupancy tracking, AI Operations Copilot, secure online rent
                 checkout, and under-18 parental consent built in.
               </p>
             </div>
 
             {/* Portfolio Highlight Tiles */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#8B7CFF] p-4 text-white">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="flex flex-col justify-between rounded-2xl bg-[#8B7CFF] p-4 text-white">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
                   OCCUPANCY
                 </span>
-                <p className="font-display mt-4 text-2xl font-bold">86.7%</p>
+                <p className="font-display mt-2 text-2xl font-bold sm:mt-4">86.7%</p>
               </div>
-              <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#52F27A] p-4 text-[#0A0B0E]">
+              <div className="flex flex-col justify-between rounded-2xl bg-[#52F27A] p-4 text-[#0A0B0E]">
                 <span className="text-[10px] font-bold uppercase tracking-wider">COLLECTION</span>
-                <p className="font-display mt-4 text-2xl font-bold">₹8.12L</p>
+                <p className="font-display mt-2 text-2xl font-bold sm:mt-4">₹8.12L</p>
               </div>
-              <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#FF6A3D] p-4 text-white">
+              <div className="flex flex-col justify-between rounded-2xl bg-[#FF6A3D] p-4 text-white">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/85">
                   AGE GUARD
                 </span>
-                <p className="font-display mt-4 text-2xl font-bold">18+/GM</p>
+                <p className="font-display mt-2 text-2xl font-bold sm:mt-4">18+/GM</p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-5">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4 sm:p-5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#F4F5F7]">Verified Access &amp; Payments</span>
                 <span className="font-mono text-[#2BE39B]">Live Guard</span>
               </div>
-              <svg width="100%" height="54" viewBox="0 0 360 54" className="mt-2">
+              <svg width="100%" height="44" viewBox="0 0 360 54" className="mt-2">
                 <path
                   d="M4 44 C56 40, 96 28, 148 30 C198 32, 248 14, 304 18 C328 20, 344 10, 356 8"
                   fill="none"
@@ -511,8 +529,8 @@ function AuthShell({
             </div>
           </div>
 
-          {/* Right Form Card */}
-          <div className="flex flex-col justify-center rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10 lg:col-span-6">
+          {/* Right Form Card (first on mobile) */}
+          <div className="order-1 flex flex-col justify-center rounded-[24px] border border-white/[0.08] bg-[#11131A] p-5 sm:p-7 lg:order-2 lg:col-span-6">
             {children}
           </div>
         </div>
@@ -548,7 +566,10 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const profile = await login(email.trim(), password);
-      navigate(profile.role === "owner" ? "/owner" : "/student", { replace: true });
+      navigate(
+        profile.is_admin ? "/admin" : profile.role === "owner" ? "/owner" : "/student",
+        { replace: true }
+      );
     } catch (err) {
       if (err instanceof ApiError && err.message.toLowerCase().includes("parental")) {
         setConsentPending({
@@ -649,7 +670,7 @@ export function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#8A909E]">
+          <p className="mt-4 text-center text-sm text-[#8A909E]">
             New to PGPilot AI?{" "}
             <Link to="/register" className="font-semibold text-[#2BE39B] hover:underline">
               Create verified account
@@ -713,7 +734,10 @@ export function RegisterPage() {
           emailSent: Boolean(res.consent_email_sent),
         });
       } else {
-        navigate(res.user.role === "owner" ? "/owner" : "/student", { replace: true });
+        navigate(
+          res.user.is_admin ? "/admin" : res.user.role === "owner" ? "/owner" : "/student",
+          { replace: true }
+        );
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Registration failed");

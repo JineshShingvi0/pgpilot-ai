@@ -225,6 +225,29 @@ export function ProtectedRoute({
     return <Navigate to="/login" replace />;
   }
   if (user.role !== allowedRole) {
+    if (user.role === "admin" && user.is_admin) {
+      return <Navigate to="/admin" replace />;
+    }
+    return <Navigate to={user.role === "owner" ? "/owner" : "/student"} replace />;
+  }
+  return <>{children}</>;
+}
+
+export function AdminRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#090A0E]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] px-6 py-4 text-sm font-medium text-[#8A909E]">
+          Verifying admin privileges...
+        </div>
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!user.is_admin) {
     return <Navigate to={user.role === "owner" ? "/owner" : "/student"} replace />;
   }
   return <>{children}</>;
