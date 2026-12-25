@@ -80,7 +80,7 @@ export function StayDashboardPage() {
   if (loading) {
     return (
       <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-10 text-center text-sm text-[#8A909E]">
-        Loading your Resident Bento telemetry...
+        Loading your stay profile...
       </div>
     );
   }
@@ -93,13 +93,13 @@ export function StayDashboardPage() {
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2BE39B]">
-            Resident Telemetry
+            Resident Portal
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#F4F5F7] sm:text-4xl">
             Digital Resident Pass
           </h1>
           <p className="mt-1 text-xs text-[#8A909E]">
-            Live bed allocation, HMAC-verified Razorpay checkout, and maintenance queue.
+            Live bed allocation, online rent checkout, and maintenance queue.
           </p>
         </div>
       </section>
@@ -115,7 +115,7 @@ export function StayDashboardPage() {
         />
       ) : (
         <>
-          {/* Obsidian Bento Resident Pass */}
+          {/* Resident Pass */}
           <section className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11131A] p-6 sm:p-8">
             <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#8B7CFF]/15 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-12 left-1/3 h-40 w-40 rounded-full bg-[#2BE39B]/10 blur-3xl" />

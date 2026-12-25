@@ -451,26 +451,26 @@ function AuthShell({
             <span className="font-display text-sm font-bold tracking-tight">PGPilot AI</span>
           </div>
           <span className="rounded-full border border-white/[0.08] bg-[#11131A] px-3 py-1 text-[11px] font-semibold text-[#8A909E]">
-            {mode === "login" ? "Obsidian Command Access" : "Google & Age Verified Onboarding"}
+            {mode === "login" ? "Owner & Resident Access" : "Google & Age Verified Onboarding"}
           </span>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Obsidian Bento Preview */}
+          {/* Left Portfolio Preview */}
           <div className="flex flex-col justify-between gap-6 rounded-[24px] border border-white/[0.08] bg-[#11131A] p-7 sm:p-10 lg:col-span-6">
             <div>
               <h1 className="text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
-                Multi-PG telemetry,
+                Multi-PG operations,
                 <br />
-                <span className="text-[#2BE39B]">zero operational blindspots.</span>
+                <span className="text-[#2BE39B]">zero blindspots.</span>
               </h1>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#8A909E]">
-                Proportional occupancy bento tiles, SQL-grounded AI Copilot, HMAC Razorpay
-                checkout, and under-18 parental Gmail consent built in.
+                Live property occupancy tracking, AI Operations Copilot, secure online rent
+                checkout, and under-18 parental consent built in.
               </p>
             </div>
 
-            {/* Signature Obsidian Bento Showcase Grid */}
+            {/* Portfolio Highlight Tiles */}
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-1 flex flex-col justify-between rounded-2xl bg-[#8B7CFF] p-4 text-white">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">

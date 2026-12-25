@@ -216,7 +216,7 @@ export function ProtectedRoute({
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#090A0E]">
         <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] px-6 py-4 text-sm font-medium text-[#8A909E]">
-          Verifying Obsidian Command session...
+          Verifying session...
         </div>
       </div>
     );

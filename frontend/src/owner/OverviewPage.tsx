@@ -120,13 +120,13 @@ export function OverviewPage() {
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2BE39B]">
-            Portfolio Telemetry · {user?.full_name}
+            Portfolio Summary · {user?.full_name}
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#F4F5F7] sm:text-4xl">
-            Obsidian Bento Overview
+            Portfolio Overview
           </h1>
           <p className="mt-1 text-xs text-[#8A909E]">
-            Grounded on live PostgreSQL metrics for{" "}
+            Live occupancy, rent collections, and risks for{" "}
             {portfolio ? formatDate(portfolio.billing_month) : "current cycle"}.
           </p>
         </div>
@@ -312,17 +312,17 @@ export function OverviewPage() {
         </section>
       )}
 
-      {/* Row 3: Proportional Property Bento Grid + Inline Early-Warning Queue */}
+      {/* Row 3: Property Overview Grid + Inline Early-Warning Queue */}
       <section className="grid gap-4 lg:grid-cols-12">
-        {/* Left: Occupancy & Revenue Bento by Property */}
+        {/* Left: Occupancy & Revenue by Property */}
         <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11131A] p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-[#F4F5F7]">
-                Occupancy &amp; Revenue Bento by Property
+                Occupancy &amp; Revenue by Property
               </h2>
               <p className="text-xs text-[#8A909E]">
-                Proportional property capacity tiles and operational risk blocks
+                Property capacity overview and operational status
               </p>
             </div>
             <Link
@@ -337,7 +337,7 @@ export function OverviewPage() {
             <EmptyState
               icon={<Building2 className="h-6 w-6" />}
               title="Add Your First PG Property"
-              description="Create a PG property, add rooms and beds, and populate live Obsidian Bento telemetry."
+              description="Create a PG property, add rooms and beds, and start tracking live occupancy and collections."
               action={
                 <Link
                   to="/owner/inventory"
@@ -501,7 +501,7 @@ export function OverviewPage() {
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#8B7CFF]/20 px-3 py-2.5 text-xs font-semibold text-[#C8C0FF] transition hover:bg-[#8B7CFF]/30"
             >
               <Bot className="h-3.5 w-3.5" />
-              <span>AI SQL Copilot</span>
+              <span>AI Copilot</span>
             </Link>
           </div>
         </div>

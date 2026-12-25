@@ -193,7 +193,7 @@ export function InventoryPage() {
       <ToastBanner message={error} onDismiss={() => setError(null)} />
       <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
 
-      {/* Elasticsearch-backed search bar */}
+      {/* Property search bar */}
       <form
         onSubmit={(e) => {
           e.preventDefault();

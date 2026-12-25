@@ -52,11 +52,11 @@ export function AICopilotPage() {
       <div>
         <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#2BE39B]">
           <Sparkles className="h-3.5 w-3.5" />
-          <span>Read-Only SQL Grounded AI</span>
+          <span>Portfolio Assistant</span>
         </div>
         <h1 className="mt-1 text-2xl font-extrabold text-[#F4F5F7]">AI Operations Copilot</h1>
         <p className="mt-1 text-xs text-[#8A909E]">
-          Every answer is computed strictly from live PostgreSQL queries scoped to your portfolio.
+          Ask natural-language questions answered directly from your live property records.
         </p>
       </div>
 
@@ -121,22 +121,12 @@ export function AICopilotPage() {
               <p className="text-sm leading-relaxed text-[#F4F5F7]">{turn.response.answer}</p>
             </div>
 
-            {/* Grounded Live SQL Evidence */}
+            {/* Supporting Records */}
             <div className="mt-5 border-t border-white/[0.08] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B4BAC6]">
                   <Database className="h-3.5 w-3.5 text-[#2BE39B]" />
-                  <span>Grounded SQL Datasets</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {turn.response.queries_executed.map((qName) => (
-                    <span
-                      key={qName}
-                      className="rounded-full bg-[#2BE39B]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2BE39B]"
-                    >
-                      {qName}
-                    </span>
-                  ))}
+                  <span>Supporting Records</span>
                 </div>
               </div>
 
@@ -151,8 +141,9 @@ export function AICopilotPage() {
                       key={datasetName}
                       className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4"
                     >
-                      <p className="font-mono text-xs font-bold text-[#F4F5F7]">
-                        {datasetName} ({rowList.length} row{rowList.length === 1 ? "" : "s"})
+                      <p className="text-xs font-bold capitalize text-[#F4F5F7]">
+                        {datasetName.replace(/_/g, " ")} ({rowList.length} record
+                        {rowList.length === 1 ? "" : "s"})
                       </p>
                       {rowList.length === 0 ? (
                         <p className="mt-1 text-xs text-[#8A909E]">No matching records.</p>

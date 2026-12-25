@@ -160,7 +160,7 @@ export function StudentPaymentsPage() {
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2BE39B]/30 bg-[#2BE39B]/10 px-3.5 py-1 text-xs font-semibold text-[#2BE39B]">
           <Lock className="h-3.5 w-3.5" />
-          <span>HMAC-Verified Checkout</span>
+          <span>Secure Online Checkout</span>
         </div>
       </div>
 

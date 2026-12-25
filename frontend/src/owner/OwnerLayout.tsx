@@ -33,7 +33,7 @@ export function OwnerLayout({ children }: { children?: ReactNode }) {
   return (
     <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] text-[#F4F5F7]">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        {/* Obsidian Bento Left Rail (Desktop) */}
+        {/* Left Navigation Rail (Desktop) */}
         <aside className="no-print hidden w-[238px] shrink-0 flex-col justify-between border-r border-white/[0.08] bg-[#0C0E14] px-4 py-6 lg:flex">
           <div>
             <Link to="/owner" className="flex items-center gap-3 px-2">
@@ -45,7 +45,7 @@ export function OwnerLayout({ children }: { children?: ReactNode }) {
                   PGPilot AI
                 </p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8A909E]">
-                  Obsidian Console
+                  Owner Console
                 </p>
               </div>
             </Link>
@@ -122,7 +122,7 @@ export function OwnerLayout({ children }: { children?: ReactNode }) {
 
               <div className="hidden items-center gap-2 text-xs text-[#8A909E] lg:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#2BE39B]" />
-                <span>Live PostgreSQL · Redis · MongoDB · Elasticsearch</span>
+                <span>Live Operations Workspace</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
