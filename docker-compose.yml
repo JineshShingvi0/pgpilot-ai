@@ -4,7 +4,7 @@ services:
     container_name: pgpilot-postgres
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_DB: pgpilot_db
       POSTGRES_USER: pgpilot_user
@@ -23,12 +23,12 @@ services:
     container_name: pgpilot-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "6380:6379"
     command: ["redis-server", "--requirepass", "PgPilotRedis2026", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "PgPilotRedis", "ping"]
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "PgPilotRedis2026", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
