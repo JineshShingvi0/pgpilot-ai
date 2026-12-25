@@ -105,6 +105,53 @@ class SandboxCompleteRequest(StrictRequestModel):
     method_label: Literal["upi", "card", "netbanking"] = "upi"
 
 
+class LedgerUPIInfoResponse(ORMResponseModel):
+    """Owner UPI ID and QR code configured for a ledger invoice's PG property."""
+
+    ledger_entry_id: UUID
+    property_id: UUID
+    property_name: str
+    upi_id: str | None = None
+    upi_qr_image: str | None = None
+
+
+class UPISubmissionCreate(StrictRequestModel):
+    """Student-submitted UTR/transaction reference after paying via Owner UPI/QR."""
+
+    ledger_entry_id: UUID
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    utr_number: str = Field(min_length=6, max_length=64, pattern=r"^[A-Za-z0-9._\-]+$")
+    notes: str | None = Field(default=None, max_length=400)
+
+
+class UPISubmissionReview(StrictRequestModel):
+    """Owner verification decision for a student UPI/QR payment proof."""
+
+    status: Literal["approved", "rejected"]
+    review_notes: str | None = Field(default=None, max_length=400)
+
+
+class UPISubmissionOut(ORMResponseModel):
+    """Submitted UPI/QR proof record."""
+
+    id: UUID
+    ledger_entry_id: UUID
+    student_id: UUID
+    student_name: str
+    property_id: UUID
+    property_name: str
+    room_number: str | None = None
+    bed_label: str | None = None
+    charge_type: str
+    amount: Decimal
+    utr_number: str
+    notes: str | None = None
+    status: Literal["pending", "approved", "rejected"]
+    review_notes: str | None = None
+    reviewed_at: datetime | None = None
+    created_at: datetime
+
+
 class ManualPaymentRequest(StrictRequestModel):
     """Owner-recorded offline payment payload."""
 

@@ -41,6 +41,8 @@ export function InventoryPage() {
     gender_type: "coed" as GenderType,
     default_security_deposit: "15000",
     rent_due_day: "5",
+    upi_id: "",
+    upi_qr_image: "",
     amenities: "wifi, laundry, meals, cctv",
   });
 
@@ -110,6 +112,8 @@ export function InventoryPage() {
           gender_type: propForm.gender_type,
           default_security_deposit: Number(propForm.default_security_deposit || 0),
           rent_due_day: Number(propForm.rent_due_day || 5),
+          upi_id: propForm.upi_id.trim() || null,
+          upi_qr_image: propForm.upi_qr_image || null,
           amenities: propForm.amenities
             .split(",")
             .map((a) => a.trim())
@@ -300,6 +304,7 @@ export function InventoryPage() {
                       {detail.address_line} • {detail.total_rooms} room(s) •{" "}
                       {detail.occupancy_rate.toFixed(1)}% occupied • Deposit{" "}
                       {formatINR(detail.default_security_deposit)} • Rent due {detail.rent_due_day}th
+                      {detail.upi_id ? ` • UPI: ${detail.upi_id}` : ""}
                     </p>
                   </div>
                   <button
@@ -494,6 +499,38 @@ export function InventoryPage() {
             <option value="male">Male Only</option>
             <option value="female">Female Only</option>
           </select>
+          <input
+            type="text"
+            placeholder="Owner UPI ID (optional, e.g. name@okaxis)"
+            value={propForm.upi_id}
+            onChange={(e) => setPropForm((f) => ({ ...f, upi_id: e.target.value }))}
+            className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+          />
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+              UPI QR Code Image (optional, PNG/JPG/WEBP under 500 KB)
+            </label>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > 500 * 1024) {
+                  setError("QR code image must be under 500 KB.");
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === "string") {
+                    setPropForm((f) => ({ ...f, upi_qr_image: reader.result as string }));
+                  }
+                };
+                reader.readAsDataURL(file);
+              }}
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-3 py-2 text-xs text-[#8A909E]"
+            />
+          </div>
           <input
             type="text"
             placeholder="Amenities (comma-separated)"

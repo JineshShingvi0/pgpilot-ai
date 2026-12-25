@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.elastic import index_property_doc, search_owner_properties
+from app.core.elastic import index_property_doc, ping_elasticsearch, search_owner_properties
 from app.core.redis_client import cache_invalidate_prefix
 from app.models.property import Bed, Property, Room
 from app.models.tenancy import Tenancy
@@ -106,12 +106,24 @@ class InventoryService:
                 "name": prop.name,
                 "area": prop.area,
                 "city": prop.city,
+                "state": prop.state,
+                "pincode": prop.pincode,
                 "address_line": prop.address_line,
                 "gender_type": prop.gender_type,
                 "amenities": prop.amenities,
                 "is_active": prop.is_active,
             }
         )
+
+    @staticmethod
+    async def sync_all_properties_to_es(db: AsyncSession) -> int:
+        """Backfill existing PostgreSQL properties into Elasticsearch when reachable."""
+        if not await ping_elasticsearch():
+            return 0
+        props = list((await db.execute(select(Property))).scalars().all())
+        for prop in props:
+            await InventoryService._sync_property_es(prop)
+        return len(props)
 
     @staticmethod
     async def create_property(
@@ -128,6 +140,8 @@ class InventoryService:
             gender_type=payload.gender_type,
             default_security_deposit=payload.default_security_deposit,
             rent_due_day=payload.rent_due_day,
+            upi_id=payload.upi_id,
+            upi_qr_image=payload.upi_qr_image,
             amenities=payload.amenities,
             is_active=True,
         )
@@ -150,6 +164,8 @@ class InventoryService:
             gender_type=prop.gender_type,  # type: ignore[arg-type]
             default_security_deposit=prop.default_security_deposit,
             rent_due_day=prop.rent_due_day,
+            upi_id=prop.upi_id,
+            upi_qr_image=prop.upi_qr_image,
             amenities=prop.amenities,
             is_active=prop.is_active,
             created_at=prop.created_at,
@@ -228,6 +244,8 @@ class InventoryService:
                     gender_type=prop.gender_type,  # type: ignore[arg-type]
                     default_security_deposit=prop.default_security_deposit,
                     rent_due_day=prop.rent_due_day,
+                    upi_id=prop.upi_id,
+                    upi_qr_image=prop.upi_qr_image,
                     amenities=prop.amenities,
                     is_active=prop.is_active,
                     total_rooms=stat["total_rooms"],
@@ -321,6 +339,8 @@ class InventoryService:
             gender_type=prop.gender_type,  # type: ignore[arg-type]
             default_security_deposit=prop.default_security_deposit,
             rent_due_day=prop.rent_due_day,
+            upi_id=prop.upi_id,
+            upi_qr_image=prop.upi_qr_image,
             amenities=prop.amenities,
             is_active=prop.is_active,
             total_rooms=len(rooms_out),
@@ -361,6 +381,8 @@ class InventoryService:
             gender_type=prop.gender_type,  # type: ignore[arg-type]
             default_security_deposit=prop.default_security_deposit,
             rent_due_day=prop.rent_due_day,
+            upi_id=prop.upi_id,
+            upi_qr_image=prop.upi_qr_image,
             amenities=prop.amenities,
             is_active=prop.is_active,
             total_rooms=stat["total_rooms"],

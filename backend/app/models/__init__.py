@@ -6,6 +6,7 @@ from app.models.billing import (
     PaymentOrder,
     PaymentReceipt,
     RentLedger,
+    UPISubmission,
     WebhookEvent,
     payment_receipt_seq,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "PaymentOrder",
     "Payment",
     "PaymentReceipt",
+    "UPISubmission",
     "WebhookEvent",
     "payment_receipt_seq",
     "Complaint",

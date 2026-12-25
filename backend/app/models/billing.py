@@ -229,3 +229,51 @@ class WebhookEvent(UUIDPrimaryKeyMixin, Base):
     processed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class UPISubmission(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Student-submitted direct UPI/QR payment proof awaiting owner verification."""
+
+    __tablename__ = "upi_submissions"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_upi_submissions_positive_amount"),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="ck_upi_submissions_status",
+        ),
+        Index("idx_upi_submissions_owner_status", "owner_id", "status", "created_at"),
+        Index("idx_upi_submissions_student", "student_id", "created_at"),
+    )
+
+    ledger_entry_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("rent_ledger.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    property_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("properties.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    utr_number: Mapped[str] = mapped_column(String(64), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending", server_default="pending"
+    )
+    review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    ledger_entry = relationship("RentLedger")
+    student = relationship("User", foreign_keys=[student_id])
+    property = relationship("Property")

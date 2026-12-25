@@ -126,6 +126,8 @@ export interface PropertyOut {
   gender_type: GenderType;
   default_security_deposit: number;
   rent_due_day: number;
+  upi_id: string | null;
+  upi_qr_image: string | null;
   amenities: string[];
   is_active: boolean;
   total_rooms: number;
@@ -467,6 +469,33 @@ export interface PaymentConfigResponse {
   razorpay_configured: boolean;
   sandbox_enabled: boolean;
   default_gateway: "razorpay" | "sandbox";
+}
+
+export interface LedgerUPIInfoResponse {
+  ledger_entry_id: string;
+  property_id: string;
+  property_name: string;
+  upi_id: string | null;
+  upi_qr_image: string | null;
+}
+
+export interface UPISubmissionOut {
+  id: string;
+  ledger_entry_id: string;
+  student_id: string;
+  student_name: string;
+  property_id: string;
+  property_name: string;
+  room_number: string | null;
+  bed_label: string | null;
+  charge_type: string;
+  amount: number;
+  utr_number: string;
+  notes: string | null;
+  status: "pending" | "approved" | "rejected";
+  review_notes: string | null;
+  reviewed_at: string | null;
+  created_at: string;
 }
 
 export interface PGDiscoveryRoomOption {

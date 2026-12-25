@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { CalendarPlus, IndianRupee, Receipt } from "lucide-react";
+import { CalendarPlus, CheckCircle2, IndianRupee, QrCode, Receipt, XCircle } from "lucide-react";
 
 import { ReceiptModal } from "../shared/ReceiptModal";
 import { ApiError, apiRequest, buildQuery } from "../shared/api";
@@ -7,8 +7,10 @@ import type {
   PaginatedResponse,
   PaymentConfirmResponse,
   PaymentOut,
+  PropertyOut,
   ReceiptDetailOut,
   RentLedgerOut,
+  UPISubmissionOut,
 } from "../shared/types";
 import {
   SlideDrawer,
@@ -21,10 +23,18 @@ import {
 export function PaymentsPage() {
   const [ledgers, setLedgers] = useState<RentLedgerOut[]>([]);
   const [payments, setPayments] = useState<PaymentOut[]>([]);
+  const [upiSubmissions, setUpiSubmissions] = useState<UPISubmissionOut[]>([]);
+  const [properties, setProperties] = useState<PropertyOut[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const [upiDrawerOpen, setUpiDrawerOpen] = useState(false);
+  const [upiPropId, setUpiPropId] = useState("");
+  const [upiIdInput, setUpiIdInput] = useState("");
+  const [upiQrInput, setUpiQrInput] = useState("");
+  const [upiSaving, setUpiSaving] = useState(false);
 
   const [manualLedger, setManualLedger] = useState<RentLedgerOut | null>(null);
   const [manualForm, setManualForm] = useState({
@@ -38,14 +48,26 @@ export function PaymentsPage() {
   async function loadAll(status = statusFilter) {
     setLoading(true);
     try {
-      const [ledRes, payRes] = await Promise.all([
+      const [ledRes, payRes, upiRes, propRes] = await Promise.all([
         apiRequest<PaginatedResponse<RentLedgerOut>>(
           `/api/rent-ledger${buildQuery({ status: status || undefined, limit: 50 })}`
         ),
         apiRequest<PaginatedResponse<PaymentOut>>("/api/payments?limit=30"),
+        apiRequest<PaginatedResponse<UPISubmissionOut>>(
+          "/api/payments/upi-submissions?status=pending&limit=30"
+        ),
+        apiRequest<PaginatedResponse<PropertyOut>>("/api/properties?limit=50"),
       ]);
       setLedgers(ledRes.items);
       setPayments(payRes.items);
+      setUpiSubmissions(upiRes.items);
+      setProperties(propRes.items);
+      if (propRes.items.length > 0 && !upiPropId) {
+        const first = propRes.items[0];
+        setUpiPropId(first.id);
+        setUpiIdInput(first.upi_id ?? "");
+        setUpiQrInput(first.upi_qr_image ?? "");
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load rent ledger");
     } finally {
@@ -102,6 +124,58 @@ export function PaymentsPage() {
     }
   }
 
+  async function handleSaveUpiConfig(e: FormEvent) {
+    e.preventDefault();
+    if (!upiPropId) return;
+    setUpiSaving(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const updated = await apiRequest<PropertyOut>(`/api/properties/${upiPropId}`, {
+        method: "PATCH",
+        body: {
+          upi_id: upiIdInput.trim() || null,
+          upi_qr_image: upiQrInput || null,
+        },
+      });
+      setUpiDrawerOpen(false);
+      setSuccess(`Updated UPI ID & QR code for ${updated.name}. Students can see it on checkout.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to save UPI & QR configuration");
+    } finally {
+      setUpiSaving(false);
+    }
+  }
+
+  async function handleReviewUpi(submissionId: string, decision: "approved" | "rejected") {
+    setError(null);
+    setSuccess(null);
+    try {
+      const reviewed = await apiRequest<UPISubmissionOut>(
+        `/api/payments/upi-submissions/${submissionId}/review`,
+        {
+          method: "POST",
+          body: {
+            status: decision,
+            review_notes:
+              decision === "approved"
+                ? "Verified in UPI/bank statement"
+                : "Transaction reference not found in statement",
+          },
+        }
+      );
+      setSuccess(
+        decision === "approved"
+          ? `Approved UPI payment of ${formatINR(reviewed.amount)} (UTR ${reviewed.utr_number}) and issued receipt.`
+          : `Declined UPI proof (UTR ${reviewed.utr_number}).`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not review UPI payment");
+    }
+  }
+
   async function openReceipt(paymentId: string) {
     try {
       const rec = await apiRequest<ReceiptDetailOut>(`/api/payments/${paymentId}/receipt`);
@@ -122,18 +196,88 @@ export function PaymentsPage() {
             Rent Ledger &amp; Payment Receipts
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => void handleGenerateMonthlyRent()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
-        >
-          <CalendarPlus className="h-4 w-4" />
-          <span>Generate This Month&apos;s Rent</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const selected = properties.find((p) => p.id === upiPropId) ?? properties[0];
+              if (selected) {
+                setUpiPropId(selected.id);
+                setUpiIdInput(selected.upi_id ?? "");
+                setUpiQrInput(selected.upi_qr_image ?? "");
+              }
+              setUpiDrawerOpen(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#11131A] px-4 py-2.5 text-xs font-semibold text-[#F4F5F7] transition hover:border-[#8B7CFF]/60"
+          >
+            <QrCode className="h-4 w-4 text-[#8B7CFF]" />
+            <span>Set UPI ID &amp; QR Code</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleGenerateMonthlyRent()}
+            className="inline-flex items-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            <span>Generate This Month&apos;s Rent</span>
+          </button>
+        </div>
       </div>
 
       <ToastBanner message={error} onDismiss={() => setError(null)} />
       <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
+
+      {upiSubmissions.length > 0 && (
+        <section className="rounded-2xl border border-[#8B7CFF]/35 bg-[#11131A] p-5">
+          <div className="flex items-center gap-2">
+            <QrCode className="h-4 w-4 text-[#8B7CFF]" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#F4F5F7]">
+              Pending Student UPI / QR Payments ({upiSubmissions.length})
+            </h2>
+          </div>
+          <div className="mt-3 space-y-2.5">
+            {upiSubmissions.map((sub) => (
+              <div
+                key={sub.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171A23] p-4"
+              >
+                <div>
+                  <p className="font-bold text-[#F4F5F7]">
+                    {sub.student_name} ·{" "}
+                    <span className="font-mono text-[#2BE39B]">{formatINR(sub.amount)}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-[#8A909E]">
+                    {sub.property_name} • R{sub.room_number}/{sub.bed_label} •{" "}
+                    <span className="capitalize">{sub.charge_type.replace(/_/g, " ")}</span>
+                  </p>
+                  <p className="mt-1 font-mono text-xs text-[#F7C547]">
+                    UTR / Ref: {sub.utr_number}
+                  </p>
+                  {sub.notes && <p className="mt-0.5 text-xs text-[#8A909E]">{sub.notes}</p>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleReviewUpi(sub.id, "rejected")}
+                    className="inline-flex items-center gap-1 rounded-xl border border-white/[0.1] bg-[#11131A] px-3 py-1.5 text-xs font-semibold text-[#8A909E] hover:border-[#FF6A4D] hover:text-[#FF6A4D]"
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                    <span>Decline</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleReviewUpi(sub.id, "approved")}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#2BE39B] px-3.5 py-1.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Approve &amp; Issue Receipt</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {[
@@ -332,6 +476,99 @@ export function PaymentsPage() {
       </SlideDrawer>
 
       <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
+
+      <SlideDrawer
+        open={upiDrawerOpen}
+        title="Configure UPI ID & QR Code"
+        subtitle="Students see this UPI ID and QR code immediately when clicking Pay Online / Settle Payment."
+        onClose={() => setUpiDrawerOpen(false)}
+      >
+        <form onSubmit={handleSaveUpiConfig} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">PG Property</label>
+            <select
+              value={upiPropId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setUpiPropId(nextId);
+                const found = properties.find((p) => p.id === nextId);
+                setUpiIdInput(found?.upi_id ?? "");
+                setUpiQrInput(found?.upi_qr_image ?? "");
+              }}
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 text-sm text-[#F4F5F7] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+            >
+              {properties.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.area})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+              Merchant / Owner UPI ID
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. pgpilot@okaxis or 9876543210@ybl"
+              value={upiIdInput}
+              onChange={(e) => setUpiIdInput(e.target.value)}
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-4 py-2.5 font-mono text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+              Upload QR Code Image (PNG / JPEG / WEBP, max 500 KB)
+            </label>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > 500 * 1024) {
+                  setError("QR code image must be under 500 KB.");
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === "string") {
+                    setUpiQrInput(reader.result);
+                  }
+                };
+                reader.readAsDataURL(file);
+              }}
+              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] px-3 py-2 text-xs text-[#8A909E]"
+            />
+            {upiQrInput && (
+              <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#171A23] p-3">
+                <img
+                  src={upiQrInput}
+                  alt="PG UPI QR preview"
+                  className="h-24 w-24 rounded-lg bg-white p-1 object-contain"
+                />
+                <button
+                  type="button"
+                  onClick={() => setUpiQrInput("")}
+                  className="rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-semibold text-[#FF6A4D] hover:border-[#FF6A4D]"
+                >
+                  Remove QR
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={upiSaving || !upiPropId}
+            className="w-full rounded-xl bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] hover:bg-[#52F27A] disabled:opacity-60"
+          >
+            {upiSaving ? "Saving..." : "Save UPI ID & QR Code"}
+          </button>
+        </form>
+      </SlideDrawer>
     </div>
   );
 }

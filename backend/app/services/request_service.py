@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from difflib import SequenceMatcher
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.elastic import search_public_properties
 from app.models.property import Property, Room
 from app.models.request import StayRequest
 from app.models.tenancy import Tenancy
@@ -23,6 +25,7 @@ from app.schemas.request import (
     StayRequestOut,
     StayRequestRespond,
 )
+from app.services.inventory_service import InventoryService
 
 
 def _ordinal_day(day: int) -> str:
@@ -43,6 +46,80 @@ def _people_allowed_for_room(room: Room) -> int:
     if room.max_occupancy and room.max_occupancy > 0:
         return int(room.max_occupancy)
     return {"single": 1, "double": 2, "triple": 3}.get(room.room_type, max(len(room.beds), 4))
+
+
+_CITY_ALIASES: dict[str, str] = {
+    "pona": "pune",
+    "poona": "pune",
+    "pune": "pune",
+    "bangalore": "bengaluru",
+    "bengaluru": "bengaluru",
+    "blr": "bengaluru",
+    "bombay": "mumbai",
+    "mumbai": "mumbai",
+    "madras": "chennai",
+    "chennai": "chennai",
+    "gurgaon": "gurugram",
+    "gurugram": "gurugram",
+}
+
+
+def _levenshtein(a: str, b: str) -> int:
+    if len(a) < len(b):
+        return _levenshtein(b, a)
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a):
+        curr = [i + 1]
+        for j, cb in enumerate(b):
+            curr.append(min(prev[j + 1] + 1, curr[j] + 1, prev[j] + (ca != cb)))
+        prev = curr
+    return prev[-1]
+
+
+def _fuzzy_matches_query(prop: Property, search_text: str) -> bool:
+    """Fuzzy substring, Indian city alias, and edit-distance fallback matcher."""
+    tokens = [t.strip().lower() for t in search_text.split() if t.strip()]
+    if not tokens:
+        return True
+
+    haystack_words: list[str] = []
+    full_text = " ".join(
+        [
+            prop.name,
+            prop.area,
+            prop.city,
+            prop.state,
+            prop.pincode,
+            prop.address_line,
+            *(prop.amenities or []),
+        ]
+    ).lower()
+    for word in full_text.replace(",", " ").replace("-", " ").split():
+        if word:
+            haystack_words.append(word)
+
+    for tok in tokens:
+        canonical = _CITY_ALIASES.get(tok, tok)
+        if tok in full_text or canonical in full_text:
+            continue
+        matched_word = False
+        max_dist = 1 if len(tok) <= 3 else 2
+        for hw in haystack_words:
+            hw_canon = _CITY_ALIASES.get(hw, hw)
+            if tok in hw_canon or hw_canon.startswith(tok):
+                matched_word = True
+                break
+            if tok[0] == hw_canon[0] and _levenshtein(tok, hw_canon) <= max_dist:
+                matched_word = True
+                break
+            if SequenceMatcher(None, tok, hw_canon).ratio() >= 0.72:
+                matched_word = True
+                break
+        if not matched_word:
+            return False
+    return True
 
 
 class RequestService:
@@ -75,32 +152,31 @@ class RequestService:
         available_localities = sorted({f"{area}, {ct}" for area, ct in loc_rows})
 
         filters = [Property.is_active.is_(True)]
-        if locality and locality.strip():
-            loc_term = f"%{locality.strip()}%"
-            filters.append(
-                or_(
-                    Property.area.ilike(loc_term),
-                    Property.city.ilike(loc_term),
-                    Property.address_line.ilike(loc_term),
-                    Property.pincode.ilike(loc_term),
-                )
-            )
-        if city and city.strip():
-            filters.append(Property.city.ilike(f"%{city.strip()}%"))
         if gender_type:
             filters.append(Property.gender_type == gender_type)
-        if q and q.strip():
-            term = f"%{q.strip()}%"
-            filters.append(
-                or_(
-                    Property.name.ilike(term),
-                    Property.area.ilike(term),
-                    Property.city.ilike(term),
-                    Property.state.ilike(term),
-                    Property.pincode.ilike(term),
-                    Property.address_line.ilike(term),
-                )
+
+        combined_query = " ".join(p.strip() for p in (q, locality, city) if p and p.strip())
+        es_rank: dict[UUID, int] = {}
+
+        if combined_query:
+            es_ids = await search_public_properties(
+                query=combined_query,
+                gender_type=gender_type,
+                limit=100,
             )
+            if not es_ids:
+                # Lazily backfill ES if properties existed before ES came online, then retry once
+                await InventoryService.sync_all_properties_to_es(db)
+                es_ids = await search_public_properties(
+                    query=combined_query,
+                    gender_type=gender_type,
+                    limit=100,
+                )
+            for idx, pid in enumerate(es_ids):
+                try:
+                    es_rank[UUID(pid)] = idx
+                except ValueError:
+                    continue
 
         props = list(
             (
@@ -114,6 +190,14 @@ class RequestService:
             .scalars()
             .all()
         )
+
+        if combined_query:
+            filtered_props: list[Property] = []
+            for prop in props:
+                if prop.id in es_rank or _fuzzy_matches_query(prop, combined_query):
+                    filtered_props.append(prop)
+            filtered_props.sort(key=lambda p: es_rank.get(p.id, 10_000))
+            props = filtered_props
 
         # Student's existing requests by property
         existing_req_rows = (

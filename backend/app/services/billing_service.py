@@ -22,6 +22,7 @@ from app.models.billing import (
     PaymentOrder,
     PaymentReceipt,
     RentLedger,
+    UPISubmission,
     WebhookEvent,
 )
 from app.models.property import Bed, Property, Room
@@ -35,6 +36,7 @@ from app.schemas.billing import (
     CreatePaymentOrderRequest,
     CreatePaymentOrderResponse,
     GenerateRentResponse,
+    LedgerUPIInfoResponse,
     ManualPaymentRequest,
     PaymentConfirmResponse,
     PaymentOut,
@@ -42,6 +44,9 @@ from app.schemas.billing import (
     ReceiptSummaryOut,
     RentLedgerOut,
     SandboxCompleteRequest,
+    UPISubmissionCreate,
+    UPISubmissionOut,
+    UPISubmissionReview,
     VerifyPaymentRequest,
     WebhookAckResponse,
 )
@@ -686,6 +691,260 @@ class BillingService:
             payment_method=payload.payment_method,
             reference_number=payload.reference_number,
             notes=payload.notes,
+        )
+
+    @staticmethod
+    async def get_ledger_upi_info(
+        db: AsyncSession, actor: User, ledger_entry_id: UUID
+    ) -> LedgerUPIInfoResponse:
+        row = (
+            await db.execute(
+                select(RentLedger, Property)
+                .join(Property, RentLedger.property_id == Property.id)
+                .where(RentLedger.id == ledger_entry_id)
+            )
+        ).first()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Ledger entry not found"
+            )
+        ledger, prop = row
+        if actor.role == "student" and ledger.student_id != actor.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        if actor.role == "owner" and prop.owner_id != actor.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+
+        return LedgerUPIInfoResponse(
+            ledger_entry_id=ledger.id,
+            property_id=prop.id,
+            property_name=prop.name,
+            upi_id=prop.upi_id,
+            upi_qr_image=prop.upi_qr_image,
+        )
+
+    @staticmethod
+    async def create_upi_submission(
+        db: AsyncSession, student: User, payload: UPISubmissionCreate
+    ) -> UPISubmissionOut:
+        row = (
+            await db.execute(
+                select(RentLedger, Property, Room.room_number, Bed.bed_label)
+                .join(Property, RentLedger.property_id == Property.id)
+                .join(Tenancy, RentLedger.tenancy_id == Tenancy.id)
+                .join(Room, Tenancy.room_id == Room.id)
+                .join(Bed, Tenancy.bed_id == Bed.id)
+                .where(RentLedger.id == payload.ledger_entry_id)
+            )
+        ).first()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Ledger entry not found"
+            )
+        ledger, prop, room_num, bed_lbl = row
+        if ledger.student_id != student.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        if ledger.status in ("paid", "waived"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Invoice is already settled"
+            )
+        if not prop.upi_id and not prop.upi_qr_image:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Owner has not configured UPI ID or QR code for this property",
+            )
+        remaining = ledger.amount_due - ledger.amount_paid
+        if payload.amount > remaining:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Amount exceeds remaining balance of {remaining}",
+            )
+
+        clean_utr = payload.utr_number.strip()
+        dup = (
+            await db.execute(
+                select(UPISubmission.id).where(
+                    UPISubmission.ledger_entry_id == ledger.id,
+                    UPISubmission.utr_number == clean_utr,
+                    UPISubmission.status == "pending",
+                )
+            )
+        ).scalar_one_or_none()
+        if dup is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This UTR reference is already pending verification",
+            )
+
+        sub = UPISubmission(
+            ledger_entry_id=ledger.id,
+            student_id=student.id,
+            property_id=prop.id,
+            owner_id=prop.owner_id,
+            amount=payload.amount,
+            utr_number=clean_utr,
+            notes=payload.notes.strip() if payload.notes else None,
+            status="pending",
+        )
+        db.add(sub)
+        await db.commit()
+        await db.refresh(sub)
+
+        return UPISubmissionOut(
+            id=sub.id,
+            ledger_entry_id=sub.ledger_entry_id,
+            student_id=sub.student_id,
+            student_name=student.full_name,
+            property_id=sub.property_id,
+            property_name=prop.name,
+            room_number=room_num,
+            bed_label=bed_lbl,
+            charge_type=ledger.charge_type,
+            amount=sub.amount,
+            utr_number=sub.utr_number,
+            notes=sub.notes,
+            status=sub.status,  # type: ignore[arg-type]
+            review_notes=sub.review_notes,
+            reviewed_at=sub.reviewed_at,
+            created_at=sub.created_at,
+        )
+
+    @staticmethod
+    async def list_upi_submissions(
+        db: AsyncSession,
+        actor: User,
+        *,
+        status_filter: str | None = None,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> tuple[list[UPISubmissionOut], int]:
+        filters = []
+        if actor.role == "student":
+            filters.append(UPISubmission.student_id == actor.id)
+        else:
+            filters.append(UPISubmission.owner_id == actor.id)
+        if status_filter:
+            filters.append(UPISubmission.status == status_filter)
+
+        total = int(
+            (await db.execute(select(func.count(UPISubmission.id)).where(*filters))).scalar_one()
+        )
+        rows = (
+            await db.execute(
+                select(
+                    UPISubmission,
+                    User.full_name,
+                    Property.name,
+                    RentLedger.charge_type,
+                    Room.room_number,
+                    Bed.bed_label,
+                )
+                .join(User, UPISubmission.student_id == User.id)
+                .join(Property, UPISubmission.property_id == Property.id)
+                .join(RentLedger, UPISubmission.ledger_entry_id == RentLedger.id)
+                .join(Tenancy, RentLedger.tenancy_id == Tenancy.id)
+                .join(Room, Tenancy.room_id == Room.id)
+                .join(Bed, Tenancy.bed_id == Bed.id)
+                .where(*filters)
+                .order_by(UPISubmission.created_at.desc())
+                .limit(limit)
+                .offset(offset)
+            )
+        ).all()
+        items = [
+            UPISubmissionOut(
+                id=sub.id,
+                ledger_entry_id=sub.ledger_entry_id,
+                student_id=sub.student_id,
+                student_name=student_name,
+                property_id=sub.property_id,
+                property_name=prop_name,
+                room_number=room_num,
+                bed_label=bed_lbl,
+                charge_type=charge_type,
+                amount=sub.amount,
+                utr_number=sub.utr_number,
+                notes=sub.notes,
+                status=sub.status,  # type: ignore[arg-type]
+                review_notes=sub.review_notes,
+                reviewed_at=sub.reviewed_at,
+                created_at=sub.created_at,
+            )
+            for sub, student_name, prop_name, charge_type, room_num, bed_lbl in rows
+        ]
+        return items, total
+
+    @staticmethod
+    async def review_upi_submission(
+        db: AsyncSession,
+        owner_id: UUID,
+        submission_id: UUID,
+        payload: UPISubmissionReview,
+    ) -> UPISubmissionOut:
+        row = (
+            await db.execute(
+                select(
+                    UPISubmission,
+                    RentLedger,
+                    User.full_name,
+                    Property.name,
+                    Room.room_number,
+                    Bed.bed_label,
+                )
+                .join(RentLedger, UPISubmission.ledger_entry_id == RentLedger.id)
+                .join(User, UPISubmission.student_id == User.id)
+                .join(Property, UPISubmission.property_id == Property.id)
+                .join(Tenancy, RentLedger.tenancy_id == Tenancy.id)
+                .join(Room, Tenancy.room_id == Room.id)
+                .join(Bed, Tenancy.bed_id == Bed.id)
+                .where(UPISubmission.id == submission_id, UPISubmission.owner_id == owner_id)
+                .with_for_update(of=(UPISubmission, RentLedger))
+            )
+        ).first()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="UPI submission not found"
+            )
+        sub, ledger, student_name, prop_name, room_num, bed_lbl = row
+        if sub.status != "pending":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"UPI submission is already {sub.status}",
+            )
+
+        sub.status = payload.status
+        sub.review_notes = payload.review_notes.strip() if payload.review_notes else None
+        sub.reviewed_at = datetime.now(UTC)
+
+        if payload.status == "approved":
+            await BillingService._record_captured_payment(
+                db,
+                ledger=ledger,
+                amount=sub.amount,
+                payment_method="upi_manual",
+                reference_number=sub.utr_number,
+                notes=sub.notes or f"Direct UPI/QR payment verified (UTR: {sub.utr_number})",
+            )
+        else:
+            await db.commit()
+
+        await db.refresh(sub)
+        return UPISubmissionOut(
+            id=sub.id,
+            ledger_entry_id=sub.ledger_entry_id,
+            student_id=sub.student_id,
+            student_name=student_name,
+            property_id=sub.property_id,
+            property_name=prop_name,
+            room_number=room_num,
+            bed_label=bed_lbl,
+            charge_type=ledger.charge_type,
+            amount=sub.amount,
+            utr_number=sub.utr_number,
+            notes=sub.notes,
+            status=sub.status,  # type: ignore[arg-type]
+            review_notes=sub.review_notes,
+            reviewed_at=sub.reviewed_at,
+            created_at=sub.created_at,
         )
 
     @staticmethod

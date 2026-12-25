@@ -56,6 +56,8 @@ class Property(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     rent_due_day: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=5, server_default="5"
     )
+    upi_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    upi_qr_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     amenities: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="'[]'::jsonb"
     )

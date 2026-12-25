@@ -14,11 +14,16 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.core.database import close_postgres_engines, init_postgres_engines
+from app.core.database import (
+    close_postgres_engines,
+    get_rw_session_factory,
+    init_postgres_engines,
+)
 from app.core.elastic import close_elasticsearch, ensure_es_indexes, init_elasticsearch
 from app.core.mongo import close_mongo, init_mongo
 from app.core.redis_client import close_redis, init_redis
 from app.jobs.scheduler import start_scheduler, stop_scheduler
+from app.services.inventory_service import InventoryService
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +36,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_mongo()
     init_elasticsearch()
     await ensure_es_indexes()
+    try:
+        session_factory = get_rw_session_factory()
+        async with session_factory() as db:
+            await InventoryService.sync_all_properties_to_es(db)
+    except Exception:
+        logger.debug("Initial Elasticsearch property sync skipped")
     start_scheduler()
     try:
         yield

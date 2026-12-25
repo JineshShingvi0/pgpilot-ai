@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_owner
+from app.core.dependencies import get_current_user, require_owner, require_student
 from app.core.rate_limit import rate_limit
 from app.models.user import User
 from app.payments.registry import is_razorpay_configured
@@ -20,6 +20,7 @@ from app.schemas.billing import (
     CreatePaymentOrderResponse,
     GenerateRentRequest,
     GenerateRentResponse,
+    LedgerUPIInfoResponse,
     ManualPaymentRequest,
     PaymentConfigResponse,
     PaymentConfirmResponse,
@@ -27,6 +28,9 @@ from app.schemas.billing import (
     ReceiptDetailOut,
     RentLedgerOut,
     SandboxCompleteRequest,
+    UPISubmissionCreate,
+    UPISubmissionOut,
+    UPISubmissionReview,
     VerifyPaymentRequest,
     WebhookAckResponse,
 )
@@ -131,6 +135,58 @@ async def complete_sandbox_payment(
     db: AsyncSession = Depends(get_db),
 ) -> PaymentConfirmResponse:
     return await BillingService.complete_sandbox_order(db, actor, payload)
+
+
+@router.get("/payments/ledger/{ledger_entry_id}/upi-info", response_model=LedgerUPIInfoResponse)
+async def get_ledger_upi_info(
+    ledger_entry_id: UUID,
+    actor: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> LedgerUPIInfoResponse:
+    return await BillingService.get_ledger_upi_info(db, actor, ledger_entry_id)
+
+
+@router.post(
+    "/payments/upi-submissions",
+    response_model=UPISubmissionOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_upi_submission(
+    payload: UPISubmissionCreate,
+    student: User = Depends(require_student),
+    _: None = Depends(_payment_user_limit),
+    db: AsyncSession = Depends(get_db),
+) -> UPISubmissionOut:
+    return await BillingService.create_upi_submission(db, student, payload)
+
+
+@router.get("/payments/upi-submissions", response_model=PaginatedResponse[UPISubmissionOut])
+async def list_upi_submissions(
+    status_filter: Literal["pending", "approved", "rejected"] | None = Query(
+        default=None, alias="status"
+    ),
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    actor: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[UPISubmissionOut]:
+    items, total = await BillingService.list_upi_submissions(
+        db, actor, status_filter=status_filter, limit=limit, offset=offset
+    )
+    return PaginatedResponse(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.post(
+    "/payments/upi-submissions/{submission_id}/review",
+    response_model=UPISubmissionOut,
+)
+async def review_upi_submission(
+    submission_id: UUID,
+    payload: UPISubmissionReview,
+    owner: User = Depends(require_owner),
+    db: AsyncSession = Depends(get_db),
+) -> UPISubmissionOut:
+    return await BillingService.review_upi_submission(db, owner.id, submission_id, payload)
 
 
 @router.post(

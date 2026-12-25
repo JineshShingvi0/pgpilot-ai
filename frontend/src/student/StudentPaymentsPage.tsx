@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
-import { CheckCircle2, CreditCard, Lock, Receipt } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check, CheckCircle2, Copy, CreditCard, Lock, QrCode, Receipt } from "lucide-react";
 
 import { ReceiptModal } from "../shared/ReceiptModal";
 import { ApiError, apiRequest } from "../shared/api";
 import type {
   CreatePaymentOrderResponse,
+  LedgerUPIInfoResponse,
   PaginatedResponse,
   PaymentConfigResponse,
   PaymentConfirmResponse,
   PaymentOut,
   ReceiptDetailOut,
   RentLedgerOut,
+  UPISubmissionOut,
 } from "../shared/types";
 import { SlideDrawer, StatusBadge, ToastBanner, formatDate, formatINR } from "../shared/ui";
 
@@ -31,16 +33,25 @@ declare global {
 export function StudentPaymentsPage() {
   const [ledgers, setLedgers] = useState<RentLedgerOut[]>([]);
   const [payments, setPayments] = useState<PaymentOut[]>([]);
+  const [upiSubmissions, setUpiSubmissions] = useState<UPISubmissionOut[]>([]);
   const [payConfig, setPayConfig] = useState<PaymentConfigResponse | null>(null);
   const [payAmounts, setPayAmounts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [sandboxOrder, setSandboxOrder] = useState<{
-    order: CreatePaymentOrderResponse;
+
+  // Unified Settle Payment Drawer State
+  const [settleTarget, setSettleTarget] = useState<{
     item: RentLedgerOut;
+    amount: number;
+    upiInfo: LedgerUPIInfoResponse | null;
   } | null>(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [utrNumber, setUtrNumber] = useState("");
+  const [utrNotes, setUtrNotes] = useState("");
+  const [utrBusy, setUtrBusy] = useState(false);
   const [sandboxMethod, setSandboxMethod] = useState<"upi" | "card" | "netbanking">("upi");
-  const [sandboxBusy, setSandboxBusy] = useState(false);
+  const [gatewayBusy, setGatewayBusy] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptDetailOut | null>(null);
@@ -48,14 +59,16 @@ export function StudentPaymentsPage() {
   async function loadBilling() {
     setLoading(true);
     try {
-      const [ledRes, payRes, cfgRes] = await Promise.all([
+      const [ledRes, payRes, cfgRes, upiRes] = await Promise.all([
         apiRequest<PaginatedResponse<RentLedgerOut>>("/api/rent-ledger?limit=50"),
         apiRequest<PaginatedResponse<PaymentOut>>("/api/payments?limit=50"),
         apiRequest<PaymentConfigResponse>("/api/payments/config"),
+        apiRequest<PaginatedResponse<UPISubmissionOut>>("/api/payments/upi-submissions?limit=30"),
       ]);
       setLedgers(ledRes.items);
       setPayments(payRes.items);
       setPayConfig(cfgRes);
+      setUpiSubmissions(upiRes.items);
       const defaults: Record<string, string> = {};
       for (const item of ledRes.items) {
         defaults[item.id] = String(item.balance_due);
@@ -81,7 +94,7 @@ export function StudentPaymentsPage() {
     }
   }
 
-  async function handlePayOnline(item: RentLedgerOut) {
+  async function handleOpenSettle(item: RentLedgerOut) {
     const rawAmount = Number(payAmounts[item.id] ?? item.balance_due);
     if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > Number(item.balance_due)) {
       setError(`Enter a valid amount between ₹1 and ${formatINR(item.balance_due)}`);
@@ -91,29 +104,83 @@ export function StudentPaymentsPage() {
     setBusyId(item.id);
     setError(null);
     setSuccess(null);
+    setCopiedUpi(false);
+    setUtrNumber("");
+    setUtrNotes("");
 
     try {
-      const gateway = payConfig?.razorpay_configured ? "razorpay" : "sandbox";
-      if (!payConfig?.razorpay_configured && !payConfig?.sandbox_enabled) {
-        setError("Online payment gateway is not configured right now.");
-        setBusyId(null);
-        return;
-      }
+      const upiInfo = await apiRequest<LedgerUPIInfoResponse>(
+        `/api/payments/ledger/${item.id}/upi-info`
+      );
+      setSettleTarget({ item, amount: rawAmount, upiInfo });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load payment details");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
+  async function handleSubmitUpiProof(e: FormEvent) {
+    e.preventDefault();
+    if (!settleTarget) return;
+    setUtrBusy(true);
+    setError(null);
+    try {
+      await apiRequest<UPISubmissionOut>("/api/payments/upi-submissions", {
+        method: "POST",
+        body: {
+          ledger_entry_id: settleTarget.item.id,
+          amount: settleTarget.amount,
+          utr_number: utrNumber.trim(),
+          notes: utrNotes.trim() || null,
+        },
+      });
+      setSettleTarget(null);
+      setSuccess(
+        "UPI payment reference submitted! Your PG owner will verify and issue your receipt."
+      );
+      await loadBilling();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not submit UPI reference");
+    } finally {
+      setUtrBusy(false);
+    }
+  }
+
+  async function handleGatewayCheckout() {
+    if (!settleTarget) return;
+    const { item, amount } = settleTarget;
+    const gateway = payConfig?.razorpay_configured ? "razorpay" : "sandbox";
+    if (!payConfig?.razorpay_configured && !payConfig?.sandbox_enabled) {
+      setError("Online card/UPI gateway is not configured yet. Please use the Owner UPI/QR option.");
+      return;
+    }
+
+    setGatewayBusy(true);
+    setError(null);
+    try {
       const idempotencyKey = `web_${item.id.slice(0, 8)}_${Date.now()}`;
       const order = await apiRequest<CreatePaymentOrderResponse>("/api/payments/orders", {
         method: "POST",
         body: {
           ledger_entry_id: item.id,
-          amount: rawAmount,
+          amount,
           gateway,
           idempotency_key: idempotencyKey,
         },
       });
 
       if (order.gateway === "sandbox") {
-        setSandboxOrder({ order, item });
-        setBusyId(null);
+        const verified = await apiRequest<PaymentConfirmResponse>("/api/payments/sandbox/complete", {
+          method: "POST",
+          body: {
+            payment_order_id: order.payment_order_id,
+            method_label: sandboxMethod,
+          },
+        });
+        setSettleTarget(null);
+        setSuccess(`Test payment completed! Receipt ${verified.receipt.receipt_number} issued.`);
+        await loadBilling();
         return;
       }
 
@@ -121,11 +188,10 @@ export function StudentPaymentsPage() {
         setError(
           "Razorpay Checkout script is unavailable right now. Please check network connectivity and retry."
         );
-        setBusyId(null);
+        setGatewayBusy(false);
         return;
       }
 
-      // Initialize Razorpay Checkout without exposing or rendering any keys in UI
       const rzp = new window.Razorpay({
         key: order.key_id,
         amount: order.amount_paise,
@@ -147,9 +213,8 @@ export function StudentPaymentsPage() {
                 gateway_signature: response.razorpay_signature,
               },
             });
-            setSuccess(
-              `Payment verified! Receipt ${verified.receipt.receipt_number} issued.`
-            );
+            setSettleTarget(null);
+            setSuccess(`Payment verified! Receipt ${verified.receipt.receipt_number} issued.`);
             await loadBilling();
           } catch (verifyErr) {
             setError(
@@ -158,43 +223,29 @@ export function StudentPaymentsPage() {
                 : "Payment signature verification failed"
             );
           } finally {
-            setBusyId(null);
+            setGatewayBusy(false);
           }
         },
         modal: {
-          ondismiss: () => setBusyId(null),
+          ondismiss: () => setGatewayBusy(false),
         },
       });
       rzp.open();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not initialize payment order");
-      setBusyId(null);
+      setError(err instanceof ApiError ? err.message : "Could not initialize online checkout");
+      setGatewayBusy(false);
     }
   }
 
-  async function handleConfirmSandboxPayment() {
-    if (!sandboxOrder) return;
-    setSandboxBusy(true);
-    setError(null);
-    try {
-      const verified = await apiRequest<PaymentConfirmResponse>("/api/payments/sandbox/complete", {
-        method: "POST",
-        body: {
-          payment_order_id: sandboxOrder.order.payment_order_id,
-          method_label: sandboxMethod,
-        },
-      });
-      setSandboxOrder(null);
-      setSuccess(
-        `Test payment completed! Receipt ${verified.receipt.receipt_number} issued.`
-      );
-      await loadBilling();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Test payment failed");
-    } finally {
-      setSandboxBusy(false);
-    }
+  function handleCopyUpi(upi: string) {
+    void navigator.clipboard?.writeText(upi);
+    setCopiedUpi(true);
+    setTimeout(() => setCopiedUpi(false), 2000);
   }
+
+  const hasOwnerUpi = Boolean(
+    settleTarget?.upiInfo?.upi_id || settleTarget?.upiInfo?.upi_qr_image
+  );
 
   return (
     <div className="space-y-6">
@@ -209,20 +260,11 @@ export function StudentPaymentsPage() {
           <Lock className="h-3.5 w-3.5" />
           <span>
             {payConfig?.razorpay_configured
-              ? "Razorpay Test/Live Checkout"
-              : payConfig?.sandbox_enabled
-                ? "Dev Test Checkout Active"
-                : "Secure Online Checkout"}
+              ? "Razorpay + Direct UPI Checkout"
+              : "Direct UPI/QR & Test Checkout"}
           </span>
         </div>
       </div>
-
-      {payConfig && !payConfig.razorpay_configured && payConfig.sandbox_enabled && (
-        <div className="rounded-xl border border-[#8B7CFF]/30 bg-[#8B7CFF]/10 px-4 py-3 text-xs text-[#C8C0FF]">
-          Razorpay test credentials are not configured in <code className="font-mono">.env</code>{" "}
-          yet, so local Test Checkout is active for trying rent and deposit payments end-to-end.
-        </div>
-      )}
 
       <ToastBanner message={error} onDismiss={() => setError(null)} />
       <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
@@ -235,7 +277,7 @@ export function StudentPaymentsPage() {
         <>
           <section className="space-y-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-[#B4BAC6]">
-              Invoices & Dues
+              Invoices &amp; Dues
             </h2>
             {ledgers.length === 0 ? (
               <div className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-6 text-sm text-[#8A909E]">
@@ -285,7 +327,10 @@ export function StudentPaymentsPage() {
                         </div>
 
                         <p className="mt-2.5 text-xs text-[#8A909E]">
-                          Due Date: <span className="font-medium text-[#F4F5F7]">{formatDate(item.due_date)}</span>
+                          Due Date:{" "}
+                          <span className="font-medium text-[#F4F5F7]">
+                            {formatDate(item.due_date)}
+                          </span>
                           {item.billing_month ? ` • Cycle ${formatDate(item.billing_month)}` : ""}
                         </p>
                       </div>
@@ -302,16 +347,18 @@ export function StudentPaymentsPage() {
                               setPayAmounts((prev) => ({ ...prev, [item.id]: e.target.value }))
                             }
                             aria-label="Payment amount in INR"
-                            className="w-32 rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-3 py-2 font-mono text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+                            className="w-32 rounded-xl border border-white/[0.1] bg-[#171A23] px-3 py-2 font-mono text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
                           />
                           <button
                             type="button"
                             disabled={busyId === item.id}
-                            onClick={() => void handlePayOnline(item)}
+                            onClick={() => void handleOpenSettle(item)}
                             className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#2BE39B] px-4 py-2.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
                           >
                             <CreditCard className="h-3.5 w-3.5" />
-                            <span>{busyId === item.id ? "Opening Checkout..." : "Pay Online"}</span>
+                            <span>
+                              {busyId === item.id ? "Loading Options..." : "Pay / Settle"}
+                            </span>
                           </button>
                         </div>
                       ) : (
@@ -327,8 +374,32 @@ export function StudentPaymentsPage() {
             )}
           </section>
 
+          {upiSubmissions.length > 0 && (
+            <section className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-6">
+              <h2 className="text-base font-bold text-[#F4F5F7]">Submitted UPI / QR References</h2>
+              <div className="mt-3 space-y-2.5">
+                {upiSubmissions.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#171A23] px-4 py-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#F4F5F7]">
+                        {sub.property_name} ·{" "}
+                        <span className="capitalize">{sub.charge_type.replace(/_/g, " ")}</span> ·{" "}
+                        <span className="font-mono text-[#2BE39B]">{formatINR(sub.amount)}</span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-[#8A909E]">UTR: {sub.utr_number}</p>
+                    </div>
+                    <StatusBadge value={sub.status} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="rounded-2xl border border-white/[0.08] bg-[#11131A] p-6">
-            <h2 className="text-base font-bold text-[#F4F5F7]">Payment History & Digital Receipts</h2>
+            <h2 className="text-base font-bold text-[#F4F5F7]">Payment History &amp; Digital Receipts</h2>
             {payments.length === 0 ? (
               <p className="mt-3 text-sm text-[#8A909E]">No completed payments recorded yet.</p>
             ) : (
@@ -382,60 +453,163 @@ export function StudentPaymentsPage() {
 
       <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
 
+      {/* Unified Settle Payment Drawer: Owner UPI/QR + Online Checkout */}
       <SlideDrawer
-        open={sandboxOrder !== null}
-        title="Test Payment Checkout"
+        open={settleTarget !== null}
+        title="Settle Payment"
         subtitle={
-          sandboxOrder
-            ? `${sandboxOrder.item.property_name ?? "PG"} · ${sandboxOrder.item.charge_type.replace(/_/g, " ")}`
+          settleTarget
+            ? `${settleTarget.item.property_name ?? "PG"} · ${settleTarget.item.charge_type.replace(/_/g, " ")}`
             : undefined
         }
-        onClose={() => setSandboxOrder(null)}
+        onClose={() => setSettleTarget(null)}
       >
-        {sandboxOrder && (
+        {settleTarget && (
           <div className="space-y-5">
             <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4">
-              <p className="text-xs text-[#8A909E]">Payable Amount</p>
+              <p className="text-xs text-[#8A909E]">Amount to Pay</p>
               <p className="mt-1 font-mono text-2xl font-bold text-[#2BE39B]">
-                {formatINR(sandboxOrder.order.amount)}
-              </p>
-              <p className="mt-1 font-mono text-[11px] text-[#8A909E]">
-                Order Ref: {sandboxOrder.order.gateway_order_id}
+                {formatINR(settleTarget.amount)}
               </p>
             </div>
 
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#8A909E]">
-                Select Simulated Payment Method
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {(["upi", "card", "netbanking"] as const).map((m) => (
+            {hasOwnerUpi && (
+              <div className="space-y-4 rounded-2xl border border-[#8B7CFF]/35 bg-[#171A23] p-4">
+                <div className="flex items-center gap-2">
+                  <QrCode className="h-4 w-4 text-[#8B7CFF]" />
+                  <h3 className="text-sm font-bold text-[#F4F5F7]">
+                    Scan QR or Pay Direct to Owner UPI
+                  </h3>
+                </div>
+
+                {settleTarget.upiInfo?.upi_qr_image && (
+                  <div className="flex justify-center rounded-xl bg-white p-3">
+                    <img
+                      src={settleTarget.upiInfo.upi_qr_image}
+                      alt="Owner UPI QR Code"
+                      className="h-48 w-48 object-contain"
+                    />
+                  </div>
+                )}
+
+                {settleTarget.upiInfo?.upi_id && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.1] bg-[#11131A] px-3.5 py-2.5">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8A909E]">
+                        Owner UPI ID
+                      </p>
+                      <p className="font-mono text-sm font-bold text-[#F4F5F7]">
+                        {settleTarget.upiInfo.upi_id}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyUpi(settleTarget.upiInfo?.upi_id ?? "")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-[#171A23] px-2.5 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:border-[#2BE39B]"
+                      >
+                        {copiedUpi ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#2BE39B]" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 text-[#8A909E]" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                      <a
+                        href={`upi://pay?pa=${encodeURIComponent(
+                          settleTarget.upiInfo.upi_id
+                        )}&pn=${encodeURIComponent(
+                          settleTarget.upiInfo.property_name
+                        )}&am=${settleTarget.amount}&cu=INR`}
+                        className="rounded-lg bg-[#8B7CFF] px-3 py-1.5 text-xs font-bold text-[#090A0E] hover:opacity-90"
+                      >
+                        Open UPI App
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmitUpiProof} className="space-y-3 border-t border-white/[0.08] pt-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+                      UTR / UPI Transaction ID (after paying)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={6}
+                      maxLength={64}
+                      placeholder="e.g. 436120984512"
+                      value={utrNumber}
+                      onChange={(e) => setUtrNumber(e.target.value)}
+                      className="w-full rounded-xl border border-white/[0.1] bg-[#11131A] px-3.5 py-2 font-mono text-sm text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Optional note (e.g. Paid via GPay)"
+                    value={utrNotes}
+                    onChange={(e) => setUtrNotes(e.target.value)}
+                    className="w-full rounded-xl border border-white/[0.1] bg-[#11131A] px-3.5 py-2 text-xs text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+                  />
                   <button
-                    key={m}
-                    type="button"
-                    onClick={() => setSandboxMethod(m)}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold uppercase transition ${
-                      sandboxMethod === m
-                        ? "border-[#2BE39B] bg-[#2BE39B]/15 text-[#2BE39B]"
-                        : "border-white/[0.08] bg-[#171A23] text-[#8A909E]"
-                    }`}
+                    type="submit"
+                    disabled={utrBusy}
+                    className="w-full rounded-xl bg-[#2BE39B] px-4 py-2.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
                   >
-                    {m}
+                    {utrBusy ? "Submitting Reference..." : "Submit UPI Payment Proof"}
                   </button>
-                ))}
+                </form>
               </div>
-            </div>
+            )}
 
-            <button
-              type="button"
-              disabled={sandboxBusy}
-              onClick={() => void handleConfirmSandboxPayment()}
-              className="w-full rounded-full bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
-            >
-              {sandboxBusy
-                ? "Verifying & Issuing Receipt..."
-                : `Confirm Test Payment (${formatINR(sandboxOrder.order.amount)})`}
-            </button>
+            {/* Instant Gateway Checkout */}
+            {(payConfig?.razorpay_configured || payConfig?.sandbox_enabled) && (
+              <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#171A23] p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#B4BAC6]">
+                  {payConfig?.razorpay_configured
+                    ? "Pay Instantly via Razorpay"
+                    : "Dev Test Checkout Simulator"}
+                </p>
+
+                {!payConfig?.razorpay_configured && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {(["upi", "card", "netbanking"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setSandboxMethod(m)}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold uppercase transition ${
+                          sandboxMethod === m
+                            ? "border-[#2BE39B] bg-[#2BE39B]/15 text-[#2BE39B]"
+                            : "border-white/[0.08] bg-[#11131A] text-[#8A909E]"
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={gatewayBusy}
+                  onClick={() => void handleGatewayCheckout()}
+                  className="w-full rounded-full border border-[#2BE39B]/50 bg-[#2BE39B]/15 px-5 py-2.5 text-xs font-bold text-[#2BE39B] transition hover:bg-[#2BE39B] hover:text-[#090A0E] disabled:opacity-60"
+                >
+                  {gatewayBusy
+                    ? "Processing..."
+                    : payConfig?.razorpay_configured
+                      ? `Pay ${formatINR(settleTarget.amount)} with Razorpay`
+                      : `Simulate Payment (${formatINR(settleTarget.amount)})`}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </SlideDrawer>

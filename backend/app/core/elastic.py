@@ -70,6 +70,8 @@ async def ensure_es_indexes() -> None:
                     "name": {"type": "text"},
                     "area": {"type": "text", "fields": {"raw": {"type": "keyword"}}},
                     "city": {"type": "text", "fields": {"raw": {"type": "keyword"}}},
+                    "state": {"type": "text"},
+                    "pincode": {"type": "keyword"},
                     "address_line": {"type": "text"},
                     "gender_type": {"type": "keyword"},
                     "amenities": {"type": "keyword"},
@@ -127,6 +129,29 @@ async def index_complaint_doc(doc: dict[str, Any]) -> None:
         logger.debug("Elasticsearch complaint indexing skipped for id=%s", doc.get("complaint_id"))
 
 
+def _build_property_search_should(query: str) -> list[dict[str, Any]]:
+    clean = query.strip()[:200]
+    if not clean:
+        return []
+    return [
+        {
+            "multi_match": {
+                "query": clean,
+                "fields": ["name^3", "area^2", "city^2", "state", "pincode^2", "address_line", "amenities"],
+                "fuzziness": "2",
+                "prefix_length": 1,
+            }
+        },
+        {
+            "multi_match": {
+                "query": clean,
+                "fields": ["name^3", "area^2", "city^2", "address_line"],
+                "type": "phrase_prefix",
+            }
+        },
+    ]
+
+
 async def search_owner_properties(
     *,
     owner_id: UUID,
@@ -142,17 +167,11 @@ async def search_owner_properties(
     if city:
         filters.append({"term": {"city.raw": city}})
 
-    must: list[dict[str, Any]] = []
-    if query.strip():
-        must.append(
-            {
-                "multi_match": {
-                    "query": query.strip()[:200],
-                    "fields": ["name^3", "area^2", "city", "address_line", "amenities"],
-                    "fuzziness": "AUTO",
-                }
-            }
-        )
+    should = _build_property_search_should(query)
+    bool_query: dict[str, Any] = {"filter": filters}
+    if should:
+        bool_query["should"] = should
+        bool_query["minimum_should_match"] = 1
 
     try:
         resp = await get_es_client().search(
@@ -160,12 +179,44 @@ async def search_owner_properties(
             body={
                 "size": min(limit, 100),
                 "_source": ["property_id"],
-                "query": {"bool": {"must": must, "filter": filters}},
+                "query": {"bool": bool_query},
             },
         )
         return [hit["_source"]["property_id"] for hit in resp["hits"]["hits"]]
     except Exception:
         logger.debug("Elasticsearch property search unavailable; falling back to SQL")
+        return []
+
+
+async def search_public_properties(
+    *,
+    query: str,
+    gender_type: str | None = None,
+    limit: int = 50,
+) -> list[str]:
+    """Fuzzy full-text discovery search across active PG properties."""
+    filters: list[dict[str, Any]] = [{"term": {"is_active": True}}]
+    if gender_type:
+        filters.append({"term": {"gender_type": gender_type}})
+
+    should = _build_property_search_should(query)
+    bool_query: dict[str, Any] = {"filter": filters}
+    if should:
+        bool_query["should"] = should
+        bool_query["minimum_should_match"] = 1
+
+    try:
+        resp = await get_es_client().search(
+            index=_index_name("properties"),
+            body={
+                "size": min(limit, 100),
+                "_source": ["property_id"],
+                "query": {"bool": bool_query},
+            },
+        )
+        return [hit["_source"]["property_id"] for hit in resp["hits"]["hits"]]
+    except Exception:
+        logger.debug("Elasticsearch public discovery unavailable; falling back to fuzzy SQL")
         return []
 
 

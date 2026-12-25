@@ -1238,3 +1238,22 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 - **Auth:** `student` or `owner` (returns `403` outside `development`/`test`)
 - **Request Body:** `{ "payment_order_id": UUID, "method_label": "upi" | "card" | "netbanking" }`
 - **Response `200 OK`:** `PaymentConfirmResponse` with immutable receipt.
+
+### `GET /api/payments/ledger/{ledger_entry_id}/upi-info`
+- **Auth:** `student` (owner of ledger) or `owner` (owner of property)
+- **Response `200 OK`:** `{ "ledger_entry_id", "property_id", "property_name", "upi_id", "upi_qr_image" }`.
+
+### `POST /api/payments/upi-submissions`
+- **Auth:** `student`
+- **Request Body:** `{ "ledger_entry_id", "amount", "utr_number", "notes" }`
+- **Response `201 Created`:** `UPISubmissionOut` (`status: "pending"`).
+
+### `GET /api/payments/upi-submissions`
+- **Auth:** `student` (own) or `owner` (properties owned)
+- **Query Params:** `status` (`pending` | `approved` | `rejected`), `limit`, `offset`
+- **Response `200 OK`:** `PaginatedResponse<UPISubmissionOut>`.
+
+### `POST /api/payments/upi-submissions/{submission_id}/review`
+- **Auth:** `owner`
+- **Request Body:** `{ "status": "approved" | "rejected", "review_notes" }`
+- **Behavior:** If `approved`, captures `upi_manual` payment with UTR reference and issues an immutable receipt atomically.
