@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { CreditCard, Home, LogOut, Wrench } from "lucide-react";
+import { CreditCard, Home, LogOut, Search, Wrench } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../shared/auth";
 
 const STUDENT_NAV = [
   { to: "/student", label: "My Stay Pass", end: true, icon: Home },
+  { to: "/student/discover", label: "Find a PG", end: false, icon: Search },
   { to: "/student/payments", label: "Rent & Receipts", end: false, icon: CreditCard },
   { to: "/student/complaints", label: "Maintenance", end: false, icon: Wrench },
 ];

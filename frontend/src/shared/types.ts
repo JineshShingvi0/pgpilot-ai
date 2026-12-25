@@ -109,6 +109,7 @@ export interface RoomOut {
   room_number: string;
   floor: number;
   room_type: RoomType;
+  max_occupancy: number;
   base_monthly_rent: number;
   beds: BedOut[];
 }
@@ -123,6 +124,8 @@ export interface PropertyOut {
   state: string;
   pincode: string;
   gender_type: GenderType;
+  default_security_deposit: number;
+  rent_due_day: number;
   amenities: string[];
   is_active: boolean;
   total_rooms: number;
@@ -458,4 +461,76 @@ export interface WeeklyReportDetailOut {
   };
   executive_summary: string;
   generated_at: string;
+}
+
+export interface PaymentConfigResponse {
+  razorpay_configured: boolean;
+  sandbox_enabled: boolean;
+  default_gateway: "razorpay" | "sandbox";
+}
+
+export interface PGDiscoveryRoomOption {
+  room_type: RoomType;
+  people_allowed: number;
+  min_monthly_rent: number;
+  max_monthly_rent: number;
+  vacant_beds: number;
+  total_beds: number;
+}
+
+export interface PGDiscoveryOut {
+  id: string;
+  name: string;
+  address_line: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
+  gender_type: GenderType;
+  security_deposit_amount: number;
+  rent_due_day: number;
+  rent_due_window: string;
+  min_monthly_rent: number | null;
+  max_monthly_rent: number | null;
+  amenities: string[];
+  vacant_beds_total: number;
+  total_beds: number;
+  room_options: PGDiscoveryRoomOption[];
+  existing_request_status: "pending" | "approved" | "rejected" | "cancelled" | null;
+}
+
+export interface PGDiscoveryListResponse {
+  items: PGDiscoveryOut[];
+  total: number;
+  limit: number;
+  offset: number;
+  available_localities: string[];
+}
+
+export type StayRequestStatus = "pending" | "approved" | "rejected" | "cancelled";
+
+export interface StayRequestOut {
+  id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string | null;
+  student_phone: string | null;
+  property_id: string;
+  property_name: string;
+  property_area: string;
+  property_city: string;
+  gender_type: GenderType;
+  preferred_room_type: RoomType;
+  people_allowed: number;
+  monthly_rent_estimate: number | null;
+  security_deposit_amount: number;
+  rent_due_day: number;
+  rent_due_window: string;
+  preferred_move_in_date: string;
+  occupants_count: number;
+  student_notes: string | null;
+  status: StayRequestStatus;
+  owner_response_note: string | null;
+  responded_at: string | null;
+  created_at: string;
 }

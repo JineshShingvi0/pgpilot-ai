@@ -7,7 +7,7 @@ import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select, text
@@ -29,6 +29,7 @@ from app.models.tenancy import Tenancy
 from app.models.user import User
 from app.payments.base import PaymentGatewayError
 from app.payments.registry import get_payment_adapter
+from app.payments.sandbox_adapter import SandboxPaymentAdapter
 from app.schemas.billing import (
     CheckoutPrefill,
     CreatePaymentOrderRequest,
@@ -40,6 +41,7 @@ from app.schemas.billing import (
     ReceiptDetailOut,
     ReceiptSummaryOut,
     RentLedgerOut,
+    SandboxCompleteRequest,
     VerifyPaymentRequest,
     WebhookAckResponse,
 )
@@ -598,6 +600,67 @@ class BillingService:
             payment_method=order.gateway,
             payment_order=order,
             gateway_payment_id=payload.gateway_payment_id,
+        )
+
+    @staticmethod
+    async def complete_sandbox_order(
+        db: AsyncSession, actor: User, payload: SandboxCompleteRequest
+    ) -> PaymentConfirmResponse:
+        settings = get_settings()
+        if settings.APP_ENV not in ("development", "test"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Sandbox checkout is disabled outside development",
+            )
+
+        row = (
+            await db.execute(
+                select(PaymentOrder, RentLedger, Property.owner_id)
+                .join(RentLedger, PaymentOrder.ledger_entry_id == RentLedger.id)
+                .join(Property, RentLedger.property_id == Property.id)
+                .where(PaymentOrder.id == payload.payment_order_id)
+                .with_for_update(of=(PaymentOrder, RentLedger))
+            )
+        ).first()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Payment order not found"
+            )
+        order, ledger, prop_owner_id = row
+        if actor.role == "student" and order.student_id != actor.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        if actor.role == "owner" and prop_owner_id != actor.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        if order.gateway != "sandbox":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Order was not initialized for sandbox checkout",
+            )
+
+        adapter = get_payment_adapter("sandbox")
+        if not isinstance(adapter, SandboxPaymentAdapter):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unavailable")
+
+        gateway_payment_id = f"sbx_pay_{payload.method_label}_{uuid4().hex[:12]}"
+        signature = adapter.sign_sandbox_payment(
+            gateway_order_id=order.gateway_order_id,
+            gateway_payment_id=gateway_payment_id,
+        )
+        if not adapter.verify_payment_signature(
+            gateway_order_id=order.gateway_order_id,
+            gateway_payment_id=gateway_payment_id,
+            signature=signature,
+        ):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Verification error")
+
+        return await BillingService._record_captured_payment(
+            db,
+            ledger=ledger,
+            amount=order.amount,
+            payment_method="sandbox",
+            payment_order=order,
+            gateway_payment_id=gateway_payment_id,
+            notes=f"Development test payment via {payload.method_label.upper()}",
         )
 
     @staticmethod

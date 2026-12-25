@@ -1197,3 +1197,44 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 }
 ```
 - **Response `201 Created`:** Full weekly report object.
+
+---
+
+## 11. Student PG Discovery, Room Requests & Payment Gateway Config
+
+### `GET /api/discover/pgs`
+- **Auth:** `student` or `owner`
+- **Query Params:** `q`, `locality`, `city`, `gender_type`, `room_type`, `max_rent`, `vacant_only` (default `true`), `limit`, `offset`
+- **Response `200 OK`:** Returns active PGs with `name`, `area`, `city`, `address_line`, `pincode`, `security_deposit_amount`, `rent_due_day`, `rent_due_window`, `room_options` (`room_type`, `people_allowed`, `min_monthly_rent`, `max_monthly_rent`, `vacant_beds`, `total_beds`), `available_localities`, and `existing_request_status`.
+
+### `POST /api/requests`
+- **Auth:** `student`
+- **Request Body:** `{ "property_id", "preferred_room_type", "preferred_move_in_date", "occupants_count", "student_notes" }`
+- **Response `201 Created`:** Created `StayRequestOut` object.
+
+### `GET /api/requests/my`
+- **Auth:** `student`
+- **Response `200 OK`:** `PaginatedResponse<StayRequestOut>` of the authenticated student's requests.
+
+### `POST /api/requests/{request_id}/cancel`
+- **Auth:** `student`
+- **Response `200 OK`:** Updated `StayRequestOut` with `status: "cancelled"`.
+
+### `GET /api/requests`
+- **Auth:** `owner`
+- **Query Params:** `property_id`, `status` (`pending` | `approved` | `rejected` | `cancelled`), `limit`, `offset`
+- **Response `200 OK`:** `PaginatedResponse<StayRequestOut>` for properties owned by the authenticated owner.
+
+### `POST /api/requests/{request_id}/respond`
+- **Auth:** `owner`
+- **Request Body:** `{ "status": "approved" | "rejected", "owner_response_note" }`
+- **Response `200 OK`:** Updated `StayRequestOut`.
+
+### `GET /api/payments/config`
+- **Auth:** `student` or `owner`
+- **Response `200 OK`:** `{ "razorpay_configured": boolean, "sandbox_enabled": boolean, "default_gateway": "razorpay" | "sandbox" }` (never exposes API keys or secrets).
+
+### `POST /api/payments/sandbox/complete` *(Development/Test only)*
+- **Auth:** `student` or `owner` (returns `403` outside `development`/`test`)
+- **Request Body:** `{ "payment_order_id": UUID, "method_label": "upi" | "card" | "netbanking" }`
+- **Response `200 OK`:** `PaymentConfirmResponse` with immutable receipt.

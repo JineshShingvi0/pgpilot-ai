@@ -13,6 +13,7 @@ import { ReportsPage } from "./owner/ReportsPage";
 import { TenanciesPage } from "./owner/TenanciesPage";
 import { AuthProvider, ProtectedRoute, useAuth } from "./shared/auth";
 import { StayDashboardPage } from "./student/StayDashboardPage";
+import { FindPGPage } from "./student/FindPGPage";
 import { StudentComplaintsPage } from "./student/StudentComplaintsPage";
 import { StudentLayout } from "./student/StudentLayout";
 import { StudentPaymentsPage } from "./student/StudentPaymentsPage";
@@ -63,6 +64,7 @@ export function App() {
             }
           >
             <Route index element={<StayDashboardPage />} />
+            <Route path="discover" element={<FindPGPage />} />
             <Route path="payments" element={<StudentPaymentsPage />} />
             <Route path="complaints" element={<StudentComplaintsPage />} />
           </Route>

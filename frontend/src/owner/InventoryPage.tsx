@@ -39,6 +39,8 @@ export function InventoryPage() {
     state: "Karnataka",
     pincode: "560034",
     gender_type: "coed" as GenderType,
+    default_security_deposit: "15000",
+    rent_due_day: "5",
     amenities: "wifi, laundry, meals, cctv",
   });
 
@@ -48,6 +50,7 @@ export function InventoryPage() {
     room_number: "",
     floor: 1,
     room_type: "double" as RoomType,
+    max_occupancy: 2,
     base_monthly_rent: "12000",
     bed_labels: "A, B",
   });
@@ -105,6 +108,8 @@ export function InventoryPage() {
           state: propForm.state.trim(),
           pincode: propForm.pincode.trim(),
           gender_type: propForm.gender_type,
+          default_security_deposit: Number(propForm.default_security_deposit || 0),
+          rent_due_day: Number(propForm.rent_due_day || 5),
           amenities: propForm.amenities
             .split(",")
             .map((a) => a.trim())
@@ -131,6 +136,7 @@ export function InventoryPage() {
           room_number: roomForm.room_number.trim(),
           floor: Number(roomForm.floor),
           room_type: roomForm.room_type,
+          max_occupancy: Number(roomForm.max_occupancy),
           base_monthly_rent: Number(roomForm.base_monthly_rent),
           bed_labels: roomForm.bed_labels
             .split(",")
@@ -143,6 +149,7 @@ export function InventoryPage() {
         room_number: "",
         floor: 1,
         room_type: "double",
+        max_occupancy: 2,
         base_monthly_rent: "12000",
         bed_labels: "A, B",
       });
@@ -291,7 +298,8 @@ export function InventoryPage() {
                     <h2 className="text-lg font-bold text-[#F4F5F7]">{detail.name}</h2>
                     <p className="text-xs text-[#8A909E]">
                       {detail.address_line} • {detail.total_rooms} room(s) •{" "}
-                      {detail.occupancy_rate.toFixed(1)}% occupied
+                      {detail.occupancy_rate.toFixed(1)}% occupied • Deposit{" "}
+                      {formatINR(detail.default_security_deposit)} • Rent due {detail.rent_due_day}th
                     </p>
                   </div>
                   <button
@@ -321,7 +329,7 @@ export function InventoryPage() {
                               Room {room.room_number}
                             </p>
                             <p className="text-[11px] capitalize text-[#8A909E]">
-                              Floor {room.floor} • {room.room_type} •{" "}
+                              Floor {room.floor} • {room.room_type} ({room.max_occupancy} max) •{" "}
                               {formatINR(room.base_monthly_rent)}/mo
                             </p>
                           </div>
@@ -444,6 +452,37 @@ export function InventoryPage() {
               className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40 focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+                Security Deposit (₹)
+              </label>
+              <input
+                type="number"
+                required
+                min={0}
+                value={propForm.default_security_deposit}
+                onChange={(e) =>
+                  setPropForm((f) => ({ ...f, default_security_deposit: e.target.value }))
+                }
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+                Rent Due Day (1–28)
+              </label>
+              <input
+                type="number"
+                required
+                min={1}
+                max={28}
+                value={propForm.rent_due_day}
+                onChange={(e) => setPropForm((f) => ({ ...f, rent_due_day: e.target.value }))}
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus:border-[#2BE39B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+              />
+            </div>
+          </div>
           <select
             value={propForm.gender_type}
             onChange={(e) =>
@@ -507,9 +546,11 @@ export function InventoryPage() {
               <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">Room Type</label>
               <select
                 value={roomForm.room_type}
-                onChange={(e) =>
-                  setRoomForm((f) => ({ ...f, room_type: e.target.value as RoomType }))
-                }
+                onChange={(e) => {
+                  const rt = e.target.value as RoomType;
+                  const occ = rt === "single" ? 1 : rt === "double" ? 2 : rt === "triple" ? 3 : 4;
+                  setRoomForm((f) => ({ ...f, room_type: rt, max_occupancy: occ }));
+                }}
                 className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
               >
                 <option value="single">Single</option>
@@ -518,6 +559,24 @@ export function InventoryPage() {
                 <option value="dorm">Dorm</option>
               </select>
             </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+                Max People Allowed
+              </label>
+              <input
+                type="number"
+                required
+                min={1}
+                max={12}
+                value={roomForm.max_occupancy}
+                onChange={(e) =>
+                  setRoomForm((f) => ({ ...f, max_occupancy: Number(e.target.value) }))
+                }
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
                 Monthly Rent (₹)
@@ -533,18 +592,18 @@ export function InventoryPage() {
                 className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
               />
             </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
-              Bed Labels (comma-separated)
-            </label>
-            <input
-              type="text"
-              value={roomForm.bed_labels}
-              onChange={(e) => setRoomForm((f) => ({ ...f, bed_labels: e.target.value }))}
-              placeholder="A, B"
-              className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
-            />
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#B4BAC6]">
+                Bed Labels (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={roomForm.bed_labels}
+                onChange={(e) => setRoomForm((f) => ({ ...f, bed_labels: e.target.value }))}
+                placeholder="A, B"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#171A23] text-[#F4F5F7] placeholder:text-[#8A909E] px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2BE39B]/40"
+              />
+            </div>
           </div>
           <button
             type="submit"

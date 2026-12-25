@@ -31,6 +31,13 @@ from app.schemas.property import (
 )
 
 
+def _default_room_occupancy(room_type: str, bed_count: int = 0) -> int:
+    mapping = {"single": 1, "double": 2, "triple": 3}
+    if room_type in mapping:
+        return mapping[room_type]
+    return max(bed_count, 4)
+
+
 def _compute_occupancy_rate(occupied: int, total: int) -> float:
     return round((occupied / total) * 100.0, 2) if total > 0 else 0.0
 
@@ -119,6 +126,8 @@ class InventoryService:
             state=payload.state,
             pincode=payload.pincode,
             gender_type=payload.gender_type,
+            default_security_deposit=payload.default_security_deposit,
+            rent_due_day=payload.rent_due_day,
             amenities=payload.amenities,
             is_active=True,
         )
@@ -139,6 +148,8 @@ class InventoryService:
             state=prop.state,
             pincode=prop.pincode,
             gender_type=prop.gender_type,  # type: ignore[arg-type]
+            default_security_deposit=prop.default_security_deposit,
+            rent_due_day=prop.rent_due_day,
             amenities=prop.amenities,
             is_active=prop.is_active,
             created_at=prop.created_at,
@@ -215,6 +226,8 @@ class InventoryService:
                     state=prop.state,
                     pincode=prop.pincode,
                     gender_type=prop.gender_type,  # type: ignore[arg-type]
+                    default_security_deposit=prop.default_security_deposit,
+                    rent_due_day=prop.rent_due_day,
                     amenities=prop.amenities,
                     is_active=prop.is_active,
                     total_rooms=stat["total_rooms"],
@@ -290,6 +303,7 @@ class InventoryService:
                     room_number=room.room_number,
                     floor=room.floor,
                     room_type=room.room_type,  # type: ignore[arg-type]
+                    max_occupancy=room.max_occupancy,
                     base_monthly_rent=room.base_monthly_rent,
                     beds=beds_out,
                 )
@@ -305,6 +319,8 @@ class InventoryService:
             state=prop.state,
             pincode=prop.pincode,
             gender_type=prop.gender_type,  # type: ignore[arg-type]
+            default_security_deposit=prop.default_security_deposit,
+            rent_due_day=prop.rent_due_day,
             amenities=prop.amenities,
             is_active=prop.is_active,
             total_rooms=len(rooms_out),
@@ -343,6 +359,8 @@ class InventoryService:
             state=prop.state,
             pincode=prop.pincode,
             gender_type=prop.gender_type,  # type: ignore[arg-type]
+            default_security_deposit=prop.default_security_deposit,
+            rent_due_day=prop.rent_due_day,
             amenities=prop.amenities,
             is_active=prop.is_active,
             total_rooms=stat["total_rooms"],
@@ -397,11 +415,15 @@ class InventoryService:
                 detail="Room number already exists in this property",
             )
 
+        occupancy = payload.max_occupancy or _default_room_occupancy(
+            payload.room_type, len(payload.bed_labels)
+        )
         room = Room(
             property_id=property_id,
             room_number=payload.room_number,
             floor=payload.floor,
             room_type=payload.room_type,
+            max_occupancy=occupancy,
             base_monthly_rent=payload.base_monthly_rent,
         )
         db.add(room)
@@ -431,6 +453,7 @@ class InventoryService:
             room_number=room.room_number,
             floor=room.floor,
             room_type=room.room_type,  # type: ignore[arg-type]
+            max_occupancy=room.max_occupancy,
             base_monthly_rent=room.base_monthly_rent,
             beds=[
                 BedOut(
@@ -479,6 +502,7 @@ class InventoryService:
                     room_number=room.room_number,
                     floor=room.floor,
                     room_type=room.room_type,  # type: ignore[arg-type]
+                    max_occupancy=room.max_occupancy,
                     base_monthly_rent=room.base_monthly_rent,
                     beds=[
                         BedOut(
@@ -522,6 +546,7 @@ class InventoryService:
             room_number=room.room_number,
             floor=room.floor,
             room_type=room.room_type,  # type: ignore[arg-type]
+            max_occupancy=room.max_occupancy,
             base_monthly_rent=room.base_monthly_rent,
             beds=[
                 BedOut(

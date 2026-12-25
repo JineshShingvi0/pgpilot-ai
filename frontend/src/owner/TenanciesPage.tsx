@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { CalendarCheck, LogOut, Plus, Search, UserCheck } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Inbox, LogOut, Plus, Search, UserCheck, XCircle } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import { ApiError, apiRequest, buildQuery } from "../shared/api";
@@ -9,6 +9,7 @@ import type {
   PaginatedResponse,
   PropertyDetailOut,
   PropertyOut,
+  StayRequestOut,
   StudentLookupItem,
   TenancyOut,
 } from "../shared/types";
@@ -23,6 +24,8 @@ import {
 
 interface VacantBedChoice {
   bedId: string;
+  propertyId: string;
+  roomType: string;
   label: string;
   rent: number;
 }
@@ -30,6 +33,7 @@ interface VacantBedChoice {
 export function TenanciesPage() {
   const [searchParams] = useSearchParams();
   const [tenancies, setTenancies] = useState<TenancyOut[]>([]);
+  const [requests, setRequests] = useState<StayRequestOut[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,10 +70,14 @@ export function TenanciesPage() {
   async function loadTenancies(status = statusFilter) {
     setLoading(true);
     try {
-      const res = await apiRequest<PaginatedResponse<TenancyOut>>(
-        `/api/tenancies${buildQuery({ status: status || undefined, limit: 50 })}`
-      );
+      const [res, reqRes] = await Promise.all([
+        apiRequest<PaginatedResponse<TenancyOut>>(
+          `/api/tenancies${buildQuery({ status: status || undefined, limit: 50 })}`
+        ),
+        apiRequest<PaginatedResponse<StayRequestOut>>("/api/requests?status=pending&limit=30"),
+      ]);
       setTenancies(res.items);
+      setRequests(reqRes.items);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load tenancies");
     } finally {
@@ -77,7 +85,11 @@ export function TenanciesPage() {
     }
   }
 
-  async function loadVacantBeds(preselectBedId?: string | null) {
+  async function loadVacantBeds(
+    preselectBedId?: string | null,
+    preferredPropId?: string | null,
+    preferredRoomType?: string | null,
+  ) {
     try {
       const props = await apiRequest<PaginatedResponse<PropertyOut>>("/api/properties?limit=50");
       const details = await Promise.all(
@@ -90,7 +102,9 @@ export function TenanciesPage() {
             if (bed.status === "vacant") {
               choices.push({
                 bedId: bed.id,
-                label: `${prop.name} — Room ${room.room_number} Bed ${bed.bed_label} (${formatINR(
+                propertyId: prop.id,
+                roomType: room.room_type,
+                label: `${prop.name} — Room ${room.room_number} (${room.room_type}) Bed ${bed.bed_label} (${formatINR(
                   bed.effective_monthly_rent
                 )})`,
                 rent: Number(bed.effective_monthly_rent),
@@ -101,17 +115,76 @@ export function TenanciesPage() {
       }
       setVacantBeds(choices);
       const chosen =
-        choices.find((c) => c.bedId === preselectBedId) ?? choices[0] ?? null;
+        choices.find((c) => c.bedId === preselectBedId) ??
+        choices.find(
+          (c) =>
+            (!preferredPropId || c.propertyId === preferredPropId) &&
+            (!preferredRoomType || c.roomType === preferredRoomType)
+        ) ??
+        choices[0] ??
+        null;
       if (chosen) {
         setMoveInForm((f) => ({
           ...f,
           bed_id: chosen.bedId,
           monthly_rent: String(chosen.rent),
-          security_deposit_amount: String(chosen.rent * 2),
+          security_deposit_amount:
+            f.security_deposit_amount || String(chosen.rent * 2),
         }));
       }
     } catch {
       // Handled gracefully if no properties exist yet
+    }
+  }
+
+  async function handleApproveAndMoveIn(req: StayRequestOut) {
+    setError(null);
+    try {
+      await apiRequest(`/api/requests/${req.id}/respond`, {
+        method: "POST",
+        body: { status: "approved", owner_response_note: "Approved for room allocation" },
+      });
+      setStudentOptions([
+        {
+          id: req.student_id,
+          full_name: req.student_name,
+          email: req.student_email ?? "",
+          phone: req.student_phone ?? "",
+          has_active_tenancy: false,
+        },
+      ]);
+      setMoveInForm((f) => ({
+        ...f,
+        student_id: req.student_id,
+        move_in_date: req.preferred_move_in_date,
+        monthly_rent: String(req.monthly_rent_estimate ?? 12000),
+        security_deposit_amount: String(req.security_deposit_amount),
+        billing_cycle_day: req.rent_due_day,
+        notes: req.student_notes ?? "",
+      }));
+      setMoveInOpen(true);
+      await loadVacantBeds(null, req.property_id, req.preferred_room_type);
+      await loadTenancies();
+      setSuccess(`Approved request from ${req.student_name}. Complete bed assignment below.`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not approve request");
+    }
+  }
+
+  async function handleRejectRequest(requestId: string) {
+    setError(null);
+    try {
+      await apiRequest(`/api/requests/${requestId}/respond`, {
+        method: "POST",
+        body: {
+          status: "rejected",
+          owner_response_note: "Requested room type is currently full.",
+        },
+      });
+      setSuccess("Room request declined.");
+      await loadTenancies();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not update request");
     }
   }
 
@@ -241,6 +314,67 @@ export function TenanciesPage() {
 
       <ToastBanner message={error} onDismiss={() => setError(null)} />
       <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
+
+      {/* Incoming Student Room Requests */}
+      {requests.length > 0 && (
+        <section className="rounded-2xl border border-[#8B7CFF]/35 bg-[#11131A] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Inbox className="h-4 w-4 text-[#8B7CFF]" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#F4F5F7]">
+                Incoming Student Room Requests ({requests.length})
+              </h2>
+            </div>
+          </div>
+          <div className="mt-3 space-y-2.5">
+            {requests.map((req) => (
+              <div
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171A23] p-4"
+              >
+                <div>
+                  <p className="font-bold text-[#F4F5F7]">
+                    {req.student_name}{" "}
+                    <span className="font-normal text-xs text-[#8A909E]">
+                      ({req.student_email} · {req.student_phone})
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-[#B4BAC6]">
+                    {req.property_name} ({req.property_area}) •{" "}
+                    <span className="capitalize font-semibold text-[#2BE39B]">
+                      {req.preferred_room_type}
+                    </span>{" "}
+                    room ({req.occupants_count} occupant{req.occupants_count === 1 ? "" : "s"}) •
+                    Move-in {formatDate(req.preferred_move_in_date)}
+                  </p>
+                  {req.student_notes && (
+                    <p className="mt-1 text-xs text-[#8A909E]">Note: &ldquo;{req.student_notes}&rdquo;</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleRejectRequest(req.id)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-white/[0.1] bg-[#11131A] px-3 py-1.5 text-xs font-semibold text-[#8A909E] hover:border-[#FF6A4D] hover:text-[#FF6A4D]"
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                    <span>Decline</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleApproveAndMoveIn(req)}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#2BE39B] px-3.5 py-1.5 text-xs font-bold text-[#090A0E] hover:bg-[#52F27A]"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Approve &amp; Move In</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Filter Pills */}
       <div className="flex flex-wrap gap-2">

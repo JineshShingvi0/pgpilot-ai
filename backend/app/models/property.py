@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -32,6 +33,8 @@ class Property(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "properties"
     __table_args__ = (
         CheckConstraint("gender_type IN ('male', 'female', 'coed')", name="ck_properties_gender"),
+        CheckConstraint("default_security_deposit >= 0", name="ck_properties_nonneg_deposit"),
+        CheckConstraint("rent_due_day BETWEEN 1 AND 28", name="ck_properties_rent_due_day"),
         Index("idx_properties_owner_area", "owner_id", "area", "is_active"),
     )
 
@@ -47,6 +50,12 @@ class Property(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     state: Mapped[str] = mapped_column(String(100), nullable=False)
     pincode: Mapped[str] = mapped_column(String(12), nullable=False)
     gender_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    default_security_deposit: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    rent_due_day: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=5, server_default="5"
+    )
     amenities: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="'[]'::jsonb"
     )
@@ -67,6 +76,7 @@ class Room(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="ck_rooms_type",
         ),
         CheckConstraint("base_monthly_rent > 0", name="ck_rooms_positive_rent"),
+        CheckConstraint("max_occupancy BETWEEN 1 AND 12", name="ck_rooms_max_occupancy"),
         Index("idx_rooms_property", "property_id"),
     )
 
@@ -78,6 +88,9 @@ class Room(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     room_number: Mapped[str] = mapped_column(String(30), nullable=False)
     floor: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     room_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    max_occupancy: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=1, server_default="1"
+    )
     base_monthly_rent: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
     property = relationship("Property", back_populates="rooms")

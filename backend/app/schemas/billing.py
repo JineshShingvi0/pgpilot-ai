@@ -53,7 +53,7 @@ class CreatePaymentOrderRequest(StrictRequestModel):
 
     ledger_entry_id: UUID
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
-    gateway: Literal["razorpay"] = "razorpay"
+    gateway: Literal["razorpay", "sandbox"] = "razorpay"
     idempotency_key: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9_.\-:]+$")
 
 
@@ -84,10 +84,25 @@ class VerifyPaymentRequest(StrictRequestModel):
     """Client checkout callback verification payload."""
 
     payment_order_id: UUID
-    gateway: Literal["razorpay"] = "razorpay"
+    gateway: Literal["razorpay", "sandbox"] = "razorpay"
     gateway_order_id: str = Field(min_length=4, max_length=128)
     gateway_payment_id: str = Field(min_length=4, max_length=128)
     gateway_signature: str = Field(min_length=16, max_length=256)
+
+
+class PaymentConfigResponse(ORMResponseModel):
+    """Non-secret payment gateway availability flags."""
+
+    razorpay_configured: bool
+    sandbox_enabled: bool
+    default_gateway: Literal["razorpay", "sandbox"]
+
+
+class SandboxCompleteRequest(StrictRequestModel):
+    """Dev-only test checkout completion payload."""
+
+    payment_order_id: UUID
+    method_label: Literal["upi", "card", "netbanking"] = "upi"
 
 
 class ManualPaymentRequest(StrictRequestModel):

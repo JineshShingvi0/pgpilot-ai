@@ -146,7 +146,7 @@ class Payment(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_payments_positive_amount"),
         CheckConstraint(
-            "payment_method IN ('razorpay', 'stripe', 'upi_manual', 'cash', 'bank_transfer')",
+            "payment_method IN ('razorpay', 'sandbox', 'stripe', 'upi_manual', 'cash', 'bank_transfer')",
             name="ck_payments_method",
         ),
         CheckConstraint(

@@ -14,16 +14,19 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_owner
 from app.core.rate_limit import rate_limit
 from app.models.user import User
+from app.payments.registry import is_razorpay_configured
 from app.schemas.billing import (
     CreatePaymentOrderRequest,
     CreatePaymentOrderResponse,
     GenerateRentRequest,
     GenerateRentResponse,
     ManualPaymentRequest,
+    PaymentConfigResponse,
     PaymentConfirmResponse,
     PaymentOut,
     ReceiptDetailOut,
     RentLedgerOut,
+    SandboxCompleteRequest,
     VerifyPaymentRequest,
     WebhookAckResponse,
 )
@@ -96,6 +99,20 @@ async def create_payment_order(
     return await BillingService.create_payment_order(db, actor, payload)
 
 
+@router.get("/payments/config", response_model=PaymentConfigResponse)
+async def payment_config(
+    _: User = Depends(get_current_user),
+) -> PaymentConfigResponse:
+    settings = get_settings()
+    rzp_ok = is_razorpay_configured()
+    sandbox_ok = settings.APP_ENV in ("development", "test") and not rzp_ok
+    return PaymentConfigResponse(
+        razorpay_configured=rzp_ok,
+        sandbox_enabled=sandbox_ok,
+        default_gateway="razorpay" if rzp_ok else "sandbox",
+    )
+
+
 @router.post("/payments/verify", response_model=PaymentConfirmResponse)
 async def verify_payment(
     payload: VerifyPaymentRequest,
@@ -104,6 +121,16 @@ async def verify_payment(
     db: AsyncSession = Depends(get_db),
 ) -> PaymentConfirmResponse:
     return await BillingService.verify_payment(db, actor, payload)
+
+
+@router.post("/payments/sandbox/complete", response_model=PaymentConfirmResponse)
+async def complete_sandbox_payment(
+    payload: SandboxCompleteRequest,
+    actor: User = Depends(get_current_user),
+    _: None = Depends(_payment_user_limit),
+    db: AsyncSession = Depends(get_db),
+) -> PaymentConfirmResponse:
+    return await BillingService.complete_sandbox_order(db, actor, payload)
 
 
 @router.post(

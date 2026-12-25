@@ -6,12 +6,13 @@ import { ApiError, apiRequest } from "../shared/api";
 import type {
   CreatePaymentOrderResponse,
   PaginatedResponse,
+  PaymentConfigResponse,
   PaymentConfirmResponse,
   PaymentOut,
   ReceiptDetailOut,
   RentLedgerOut,
 } from "../shared/types";
-import { StatusBadge, ToastBanner, formatDate, formatINR } from "../shared/ui";
+import { SlideDrawer, StatusBadge, ToastBanner, formatDate, formatINR } from "../shared/ui";
 
 interface RazorpayHandlerResponse {
   razorpay_payment_id: string;
@@ -30,9 +31,16 @@ declare global {
 export function StudentPaymentsPage() {
   const [ledgers, setLedgers] = useState<RentLedgerOut[]>([]);
   const [payments, setPayments] = useState<PaymentOut[]>([]);
+  const [payConfig, setPayConfig] = useState<PaymentConfigResponse | null>(null);
   const [payAmounts, setPayAmounts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [sandboxOrder, setSandboxOrder] = useState<{
+    order: CreatePaymentOrderResponse;
+    item: RentLedgerOut;
+  } | null>(null);
+  const [sandboxMethod, setSandboxMethod] = useState<"upi" | "card" | "netbanking">("upi");
+  const [sandboxBusy, setSandboxBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptDetailOut | null>(null);
@@ -40,12 +48,14 @@ export function StudentPaymentsPage() {
   async function loadBilling() {
     setLoading(true);
     try {
-      const [ledRes, payRes] = await Promise.all([
+      const [ledRes, payRes, cfgRes] = await Promise.all([
         apiRequest<PaginatedResponse<RentLedgerOut>>("/api/rent-ledger?limit=50"),
         apiRequest<PaginatedResponse<PaymentOut>>("/api/payments?limit=50"),
+        apiRequest<PaymentConfigResponse>("/api/payments/config"),
       ]);
       setLedgers(ledRes.items);
       setPayments(payRes.items);
+      setPayConfig(cfgRes);
       const defaults: Record<string, string> = {};
       for (const item of ledRes.items) {
         defaults[item.id] = String(item.balance_due);
@@ -83,16 +93,29 @@ export function StudentPaymentsPage() {
     setSuccess(null);
 
     try {
+      const gateway = payConfig?.razorpay_configured ? "razorpay" : "sandbox";
+      if (!payConfig?.razorpay_configured && !payConfig?.sandbox_enabled) {
+        setError("Online payment gateway is not configured right now.");
+        setBusyId(null);
+        return;
+      }
+
       const idempotencyKey = `web_${item.id.slice(0, 8)}_${Date.now()}`;
       const order = await apiRequest<CreatePaymentOrderResponse>("/api/payments/orders", {
         method: "POST",
         body: {
           ledger_entry_id: item.id,
           amount: rawAmount,
-          gateway: "razorpay",
+          gateway,
           idempotency_key: idempotencyKey,
         },
       });
+
+      if (order.gateway === "sandbox") {
+        setSandboxOrder({ order, item });
+        setBusyId(null);
+        return;
+      }
 
       if (!window.Razorpay) {
         setError(
@@ -111,7 +134,7 @@ export function StudentPaymentsPage() {
         description: `${item.property_name ?? "PG"} — ${item.charge_type.replace(/_/g, " ")}`,
         order_id: order.gateway_order_id,
         prefill: order.prefill,
-        theme: { color: "#C85A32" },
+        theme: { color: "#2BE39B" },
         handler: async (response: RazorpayHandlerResponse) => {
           try {
             const verified = await apiRequest<PaymentConfirmResponse>("/api/payments/verify", {
@@ -149,6 +172,30 @@ export function StudentPaymentsPage() {
     }
   }
 
+  async function handleConfirmSandboxPayment() {
+    if (!sandboxOrder) return;
+    setSandboxBusy(true);
+    setError(null);
+    try {
+      const verified = await apiRequest<PaymentConfirmResponse>("/api/payments/sandbox/complete", {
+        method: "POST",
+        body: {
+          payment_order_id: sandboxOrder.order.payment_order_id,
+          method_label: sandboxMethod,
+        },
+      });
+      setSandboxOrder(null);
+      setSuccess(
+        `Test payment completed! Receipt ${verified.receipt.receipt_number} issued.`
+      );
+      await loadBilling();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Test payment failed");
+    } finally {
+      setSandboxBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -160,9 +207,22 @@ export function StudentPaymentsPage() {
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2BE39B]/30 bg-[#2BE39B]/10 px-3.5 py-1 text-xs font-semibold text-[#2BE39B]">
           <Lock className="h-3.5 w-3.5" />
-          <span>Secure Online Checkout</span>
+          <span>
+            {payConfig?.razorpay_configured
+              ? "Razorpay Test/Live Checkout"
+              : payConfig?.sandbox_enabled
+                ? "Dev Test Checkout Active"
+                : "Secure Online Checkout"}
+          </span>
         </div>
       </div>
+
+      {payConfig && !payConfig.razorpay_configured && payConfig.sandbox_enabled && (
+        <div className="rounded-xl border border-[#8B7CFF]/30 bg-[#8B7CFF]/10 px-4 py-3 text-xs text-[#C8C0FF]">
+          Razorpay test credentials are not configured in <code className="font-mono">.env</code>{" "}
+          yet, so local Test Checkout is active for trying rent and deposit payments end-to-end.
+        </div>
+      )}
 
       <ToastBanner message={error} onDismiss={() => setError(null)} />
       <ToastBanner message={success} kind="success" onDismiss={() => setSuccess(null)} />
@@ -321,6 +381,64 @@ export function StudentPaymentsPage() {
       )}
 
       <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
+
+      <SlideDrawer
+        open={sandboxOrder !== null}
+        title="Test Payment Checkout"
+        subtitle={
+          sandboxOrder
+            ? `${sandboxOrder.item.property_name ?? "PG"} · ${sandboxOrder.item.charge_type.replace(/_/g, " ")}`
+            : undefined
+        }
+        onClose={() => setSandboxOrder(null)}
+      >
+        {sandboxOrder && (
+          <div className="space-y-5">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4">
+              <p className="text-xs text-[#8A909E]">Payable Amount</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#2BE39B]">
+                {formatINR(sandboxOrder.order.amount)}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[#8A909E]">
+                Order Ref: {sandboxOrder.order.gateway_order_id}
+              </p>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#8A909E]">
+                Select Simulated Payment Method
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {(["upi", "card", "netbanking"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setSandboxMethod(m)}
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold uppercase transition ${
+                      sandboxMethod === m
+                        ? "border-[#2BE39B] bg-[#2BE39B]/15 text-[#2BE39B]"
+                        : "border-white/[0.08] bg-[#171A23] text-[#8A909E]"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={sandboxBusy}
+              onClick={() => void handleConfirmSandboxPayment()}
+              className="w-full rounded-full bg-[#2BE39B] px-5 py-3 text-sm font-bold text-[#090A0E] transition hover:bg-[#52F27A] disabled:opacity-60"
+            >
+              {sandboxBusy
+                ? "Verifying & Issuing Receipt..."
+                : `Confirm Test Payment (${formatINR(sandboxOrder.order.amount)})`}
+            </button>
+          </div>
+        )}
+      </SlideDrawer>
     </div>
   );
 }

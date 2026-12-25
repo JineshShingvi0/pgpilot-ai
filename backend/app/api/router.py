@@ -12,6 +12,7 @@ from app.api import (
     payments,
     properties,
     reports,
+    requests,
     tenancies,
 )
 
@@ -20,6 +21,7 @@ api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(properties.router)
+api_router.include_router(requests.router)
 api_router.include_router(tenancies.router)
 api_router.include_router(payments.router)
 api_router.include_router(complaints.router)

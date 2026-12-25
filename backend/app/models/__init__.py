@@ -12,6 +12,7 @@ from app.models.billing import (
 from app.models.complaint import Complaint
 from app.models.intelligence import AIQueryLog, RiskAlert, WeeklyReport
 from app.models.property import Bed, Property, Room
+from app.models.request import StayRequest
 from app.models.tenancy import MoveOutSettlement, Tenancy
 from app.models.user import ParentalConsent, User
 
@@ -22,6 +23,7 @@ __all__ = [
     "Property",
     "Room",
     "Bed",
+    "StayRequest",
     "Tenancy",
     "MoveOutSettlement",
     "RentLedger",

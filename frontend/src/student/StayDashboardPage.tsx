@@ -111,7 +111,16 @@ export function StayDashboardPage() {
         <EmptyState
           icon={<BedDouble className="h-6 w-6" />}
           title="No Active Bed Assignment Yet"
-          description="Once your PG owner completes your guided move-in using your verified email or phone, your Digital Resident Pass and rent ledger will appear here."
+          description="Search PGs in your locality to compare rent, deposit, room sharing, and rent due dates, and send a booking request directly to an owner."
+          action={
+            <Link
+              to="/student/discover"
+              className="inline-flex items-center gap-2 rounded-full bg-[#2BE39B] px-5 py-2.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A]"
+            >
+              <span>Search PGs by Locality</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          }
         />
       ) : (
         <>
