@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+﻿import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { AdminDashboardPage } from "./admin/AdminDashboardPage";
 import { LoginPage, RegisterPage } from "./auth/AuthPages";
@@ -36,6 +36,14 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/parent-consent" element={<ParentConsentPage />} />
+          <Route
+            path="/owner-preview"
+            element={
+              <OwnerLayout>
+                <OverviewPage />
+              </OwnerLayout>
+            }
+          />
           <Route
             path="/admin"
             element={
@@ -87,3 +95,4 @@ export function App() {
 }
 
 export default App;
+

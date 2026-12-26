@@ -1,3 +1,4 @@
+
 import type { ReactNode } from "react";
 import {
   Bot,
@@ -12,17 +13,18 @@ import {
   Sparkles,
   UserCheck,
   Wrench,
+  Command,
+  ChevronRight,
 } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
-
 import { useAuth } from "../shared/auth";
 
 const OWNER_NAV = [
-  { to: "/owner", label: "Overview", end: true, icon: LayoutDashboard },
+  { to: "/owner", label: "Overview", end: true, icon: LayoutDashboard, section: "WORKSPACE" },
   { to: "/owner/inventory", label: "Properties & Beds", end: false, icon: Building2 },
   { to: "/owner/tenancies", label: "Move-In / Out", end: false, icon: UserCheck },
   { to: "/owner/payments", label: "Rent & Receipts", end: false, icon: CreditCard },
-  { to: "/owner/complaints", label: "Complaints", end: false, icon: Wrench },
+  { to: "/owner/complaints", label: "Complaints", end: false, icon: Wrench, section: "MANAGEMENT" },
   { to: "/owner/ai", label: "AI Copilot", end: false, icon: Bot },
   { to: "/owner/alerts", label: "Risk Centre", end: false, icon: ShieldAlert },
   { to: "/owner/reports", label: "Weekly Reports", end: false, icon: FileBarChart2 },
@@ -31,158 +33,138 @@ const OWNER_NAV = [
 export function OwnerLayout({ children }: { children?: ReactNode }) {
   const { user, logout } = useAuth();
 
-  return (
-    <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] text-[#F4F5F7]">
-      <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        {/* Left Navigation Rail (Desktop) */}
-        <aside className="no-print hidden w-[238px] shrink-0 flex-col justify-between border-r border-white/[0.08] bg-[#0C0E14] px-4 py-6 lg:flex">
-          <div>
-            <Link to="/owner" className="flex items-center gap-3 px-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2BE39B] text-xs font-extrabold text-[#090A0E]">
-                PG
-              </div>
-              <div>
-                <p className="font-display text-sm font-bold tracking-tight text-[#F4F5F7]">
-                  PGPilot AI
-                </p>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8A909E]">
-                  Owner Console
-                </p>
-              </div>
-            </Link>
+  const navigation = (
+    <nav className="space-y-1">
+      {OWNER_NAV.map((item) => {
+        const Icon = item.icon;
+        return (
+          <div key={item.to}>
+            {item.section && (
+              <p className="mb-2 mt-6 px-3 text-[10px] font-bold tracking-[0.18em] text-[#626978]">
+                {item.section}
+              </p>
+            )}
+            <NavLink
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `group relative flex items-center justify-between rounded-xl px-3 py-3 text-[13px] font-medium transition-all duration-200 ${
+                  isActive
+                    ? "border border-[#FF6A3D]/20 bg-[#FF6A3D]/[0.09] text-white"
+                    : "border border-transparent text-[#9298A6] hover:bg-white/[0.045] hover:text-white"
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className="flex items-center gap-3">
+                    <Icon className={`h-[17px] w-[17px] ${isActive ? "text-[#FF7954]" : "text-[#737B8C] group-hover:text-white"}`} />
+                    {item.label}
+                  </span>
+                  {isActive && <ChevronRight className="h-4 w-4 text-[#FF7954]" />}
+                </>
+              )}
+            </NavLink>
+          </div>
+        );
+      })}
+    </nav>
+  );
 
-            <nav className="mt-7 space-y-1">
-              {OWNER_NAV.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
-                        isActive
-                          ? "border border-white/[0.1] bg-white/[0.07] text-[#F4F5F7]"
-                          : "border border-transparent text-[#8A909E] hover:bg-white/[0.04] hover:text-[#F4F5F7]"
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <span className="flex items-center gap-2.5">
-                          <Icon
-                            className={`h-4 w-4 ${isActive ? "text-[#2BE39B]" : "text-[#8A909E]"}`}
-                          />
-                          <span>{item.label}</span>
-                        </span>
-                        {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#2BE39B]" />}
-                      </>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </nav>
+  return (
+    <div className="min-h-screen bg-[#090A0E] text-[#F4F5F7]">
+      <div className="mx-auto flex min-h-screen max-w-[1600px]">
+
+        {/* Desktop Sidebar */}
+        <aside className="no-print hidden w-[255px] shrink-0 flex-col border-r border-white/[0.07] bg-[#0C0E14] lg:flex">
+          <div className="flex h-[76px] items-center gap-3 border-b border-white/[0.07] px-6">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF6A3D] text-sm font-black text-[#090A0E] shadow-[0_0_24px_rgba(255,106,61,0.2)]">
+              PG
+            </div>
+            <div>
+              <p className="font-display text-[16px] font-bold tracking-tight">PGPilot<span className="text-[#FF7954]"> AI</span></p>
+              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#777F90]">OWNER CONTROL CENTER</p>
+            </div>
           </div>
 
-          <div className="space-y-3 border-t border-white/[0.08] pt-4">
-            <div className="rounded-xl border border-white/[0.08] bg-[#11131A] p-3">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#2BE39B]" />
-                <span className="truncate text-xs font-semibold text-[#F4F5F7]">
-                  {user?.full_name}
-                </span>
-              </div>
-              <p className="mt-0.5 truncate pl-4 text-[11px] text-[#8A909E]">{user?.email}</p>
+          <div className="flex-1 overflow-y-auto px-4 py-5">
+            <div className="mb-5 flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#11131A] px-3 py-2.5">
+              <Command className="h-4 w-4 text-[#FF7954]" />
+              <span className="text-[11px] font-medium text-[#9298A6]">Operations Workspace</span>
+              <span className="ml-auto rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-[#777F90]">LIVE</span>
             </div>
-            <button
-              type="button"
-              onClick={logout}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#11131A] px-3 py-2 text-xs font-semibold text-[#8A909E] transition hover:border-white/20 hover:text-[#F4F5F7]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
+            {navigation}
+          </div>
+
+          <div className="border-t border-white/[0.07] p-4">
+            <div className="mb-3 rounded-xl border border-white/[0.07] bg-[#11131A] p-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#8B7CFF]/15 text-xs font-bold text-[#A99EFF]">
+                  {user?.full_name?.charAt(0)?.toUpperCase() || "O"}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-white">{user?.full_name}</p>
+                  <p className="truncate text-[10px] text-[#777F90]">{user?.email}</p>
+                </div>
+              </div>
+            </div>
+            <button onClick={logout} type="button" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#9298A6] transition hover:bg-red-500/10 hover:text-red-400">
+              <LogOut className="h-4 w-4" /> Sign Out
             </button>
+            <p className="mt-4 px-2 text-[9px] tracking-wider text-[#515867]">PGPILOT AI · OWNER EDITION</p>
           </div>
         </aside>
 
-        {/* Main Command Workspace */}
+        {/* Main Workspace */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="no-print border-b border-white/[0.08] bg-[#0C0E14]/90 px-4 py-3.5 backdrop-blur-md sm:px-8">
+          <header className="no-print sticky top-0 z-30 border-b border-white/[0.07] bg-[#0C0E14]/95 px-4 py-4 backdrop-blur-xl sm:px-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 lg:hidden">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2BE39B] text-xs font-extrabold text-[#090A0E]">
-                  PG
-                </div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6A3D] text-xs font-black text-[#090A0E]">PG</div>
                 <div>
-                  <span className="font-display text-sm font-bold text-[#F4F5F7]">PGPilot AI</span>
-                  <span className="ml-2 rounded-full border border-white/[0.1] bg-[#171A23] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A909E]">
-                    Owner
-                  </span>
+                  <p className="font-display text-sm font-bold">PGPilot AI</p>
+                  <p className="text-[9px] uppercase tracking-widest text-[#777F90]">Owner workspace</p>
                 </div>
               </div>
 
-              <div className="hidden items-center gap-2 text-xs text-[#8A909E] lg:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2BE39B]" />
-                <span>Live Operations Workspace</span>
+              <div className="hidden lg:block">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#777F90]">Workspace / Owner</p>
+                <p className="mt-1 text-sm font-semibold text-white">Property Operations</p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="ml-auto flex flex-wrap items-center gap-2">
                 {user?.is_admin && (
-                  <Link
-                    to="/admin"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F7C547]/40 bg-[#F7C547]/15 px-3.5 py-1.5 text-xs font-bold text-[#F7C547] transition hover:bg-[#F7C547]/25"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>Founder Admin</span>
+                  <Link to="/admin" className="inline-flex items-center gap-2 rounded-lg border border-[#F7C547]/20 bg-[#F7C547]/[0.08] px-3 py-2 text-xs font-semibold text-[#F7C547] hover:bg-[#F7C547]/15">
+                    <ShieldCheck className="h-4 w-4" /> Founder Admin
                   </Link>
                 )}
-                <Link
-                  to="/owner/ai"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#11131A] px-3.5 py-1.5 text-xs font-semibold text-[#F4F5F7] transition hover:border-[#8B7CFF]/50"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#8B7CFF]" />
-                  <span>Ask AI Copilot</span>
+                <Link to="/owner/ai" className="inline-flex items-center gap-2 rounded-lg border border-[#8B7CFF]/25 bg-[#8B7CFF]/[0.08] px-3 py-2 text-xs font-semibold text-[#B4A9FF] transition hover:bg-[#8B7CFF]/15">
+                  <Sparkles className="h-4 w-4" /> AI Copilot
                 </Link>
-                <Link
-                  to="/owner/tenancies"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2BE39B] px-3.5 py-1.5 text-xs font-bold text-[#090A0E] transition hover:bg-[#52F27A]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Guided Move-In</span>
+                <Link to="/owner/tenancies" className="inline-flex items-center gap-2 rounded-lg bg-[#FF6A3D] px-3 py-2 text-xs font-bold text-[#090A0E] transition hover:bg-[#FF825F]">
+                  <Plus className="h-4 w-4" /> New Move-In
                 </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#11131A] px-3 py-1.5 text-xs font-semibold text-[#8A909E] transition hover:text-[#F4F5F7] lg:hidden"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
+                <button onClick={logout} type="button" className="rounded-lg border border-white/[0.08] p-2 text-[#9298A6] hover:text-white lg:hidden" aria-label="Sign out">
+                  <LogOut className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Mobile Horizontal Rail */}
-            <nav className="mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+            {/* Mobile navigation */}
+            <nav className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:hidden">
               {OWNER_NAV.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      isActive
-                        ? "bg-[#2BE39B] text-[#090A0E]"
-                        : "border border-white/[0.08] bg-[#11131A] text-[#8A909E] hover:text-[#F4F5F7]"
-                    }`
-                  }
-                >
+                <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) =>
+                  `shrink-0 rounded-lg px-3 py-2 text-[11px] font-semibold transition ${
+                    isActive ? "bg-[#FF6A3D] text-[#090A0E]" : "border border-white/[0.08] bg-[#11131A] text-[#9298A6]"
+                  }`
+                }>
                   {item.label}
                 </NavLink>
               ))}
             </nav>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8">
+          <main className="mx-auto w-full max-w-[1450px] flex-1 px-4 py-6 sm:px-7 lg:px-9 lg:py-8">
             {children ?? <Outlet />}
           </main>
         </div>
