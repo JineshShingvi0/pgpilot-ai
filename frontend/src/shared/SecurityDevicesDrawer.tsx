@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Laptop, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { AlertTriangle, Laptop, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
 
 import { ApiError, apiRequest } from "./api";
 import { useAuth } from "./auth";
@@ -13,11 +13,15 @@ export function SecurityDevicesDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [sessions, setSessions] = useState<UserSessionOut[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   async function loadSessions() {
     setLoading(true);
@@ -65,6 +69,26 @@ export function SecurityDevicesDrawer({
       logout();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to lock all devices");
+    }
+  }
+
+  async function handleDeleteAccount(e: FormEvent) {
+    e.preventDefault();
+    setDeleteBusy(true);
+    setError(null);
+    try {
+      await apiRequest("/api/auth/delete-account", {
+        method: "POST",
+        body: {
+          confirm_text: deleteConfirm.trim().toUpperCase(),
+          password: deletePassword || null,
+        },
+      });
+      logout();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not delete account");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -157,7 +181,7 @@ export function SecurityDevicesDrawer({
           )}
         </div>
 
-        <div className="border-t border-white/[0.08] p-4">
+        <div className="space-y-3 border-t border-white/[0.08] p-4">
           <button
             type="button"
             onClick={() => void handleRevokeAll()}
@@ -166,6 +190,64 @@ export function SecurityDevicesDrawer({
             <ShieldAlert className="h-4 w-4" />
             <span>Kick &amp; Sign Out All Devices</span>
           </button>
+
+          {!deleteOpen ? (
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#11131A] px-4 py-2 text-[11px] font-semibold text-[#8A909E] transition hover:border-[#FF6A4D]/50 hover:text-[#FF8A70]"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span>Delete Account &amp; Erase Data</span>
+            </button>
+          ) : (
+            <form
+              onSubmit={handleDeleteAccount}
+              className="space-y-2.5 rounded-xl border border-[#FF6A4D]/40 bg-[#171A23] p-3.5"
+            >
+              <p className="text-xs font-bold text-[#FF8A70]">
+                Permanently erase personal data &amp; deactivate account
+              </p>
+              {user?.auth_provider === "local" && (
+                <input
+                  type="password"
+                  required
+                  placeholder="Enter your password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#11131A] px-3 py-2 text-xs text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#FF6A4D] focus-visible:outline-none"
+                />
+              )}
+              <input
+                type="text"
+                required
+                placeholder="Type DELETE to confirm"
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                className="w-full rounded-lg border border-white/[0.1] bg-[#11131A] px-3 py-2 font-mono text-xs text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#FF6A4D] focus-visible:outline-none"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteOpen(false);
+                    setDeleteConfirm("");
+                    setDeletePassword("");
+                  }}
+                  className="flex-1 rounded-lg border border-white/[0.1] bg-[#11131A] py-2 text-xs font-semibold text-[#8A909E]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={deleteBusy || deleteConfirm.trim().toUpperCase() !== "DELETE"}
+                  className="flex-1 rounded-lg bg-[#FF3D5A] py-2 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {deleteBusy ? "Erasing..." : "Delete Forever"}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>

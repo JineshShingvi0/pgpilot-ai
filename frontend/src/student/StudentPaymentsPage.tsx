@@ -261,7 +261,9 @@ export function StudentPaymentsPage() {
           <span>
             {payConfig?.razorpay_configured
               ? "Razorpay + Direct UPI Checkout"
-              : "Direct UPI/QR & Test Checkout"}
+              : payConfig?.sandbox_enabled
+                ? "Direct UPI/QR & Test Checkout"
+                : "Direct Owner UPI / QR"}
           </span>
         </div>
       </div>
@@ -600,6 +602,15 @@ export function StudentPaymentsPage() {
                 </form>
               </div>
             )}
+
+            {!hasOwnerUpi &&
+              !payConfig?.razorpay_configured &&
+              !payConfig?.sandbox_enabled && (
+                <div className="rounded-2xl border border-white/[0.08] bg-[#171A23] p-4 text-xs text-[#B4BAC6]">
+                  Your PG owner has not uploaded a UPI QR code or UPI ID yet. Pay directly in
+                  person or ask your owner to add their UPI details in Properties &amp; Beds.
+                </div>
+              )}
 
             {/* Instant Gateway Checkout */}
             {(payConfig?.razorpay_configured || payConfig?.sandbox_enabled) && (

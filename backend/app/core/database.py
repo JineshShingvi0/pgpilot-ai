@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ssl
 from collections.abc import AsyncGenerator
+from pathlib import Path
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -26,7 +27,12 @@ def _build_connect_args(url: str) -> dict[str, object]:
     if not url.startswith("postgresql"):
         return {}
     if settings.MTLS_ENABLED and settings.MTLS_CA_CERT_PATH:
-        ctx = ssl.create_default_context(cafile=settings.MTLS_CA_CERT_PATH)
+        ca_path = Path(settings.MTLS_CA_CERT_PATH)
+        if not ca_path.is_file():
+            raise ValueError(
+                "MTLS_CA_CERT_PATH must point to a CA certificate file (e.g. ca.crt), not a directory"
+            )
+        ctx = ssl.create_default_context(cafile=str(ca_path))
         if settings.MTLS_CLIENT_CERT_PATH and settings.MTLS_CLIENT_KEY_PATH:
             ctx.load_cert_chain(
                 certfile=settings.MTLS_CLIENT_CERT_PATH,

@@ -1276,5 +1276,6 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 - `POST /api/auth/logout` — Revoke current device session immediately.
 - `GET /api/auth/sessions` — List active and past login devices (`device_name`, `ip_masked`, `region`, `is_current`).
 - `POST /api/auth/sessions/{session_id}/revoke` & `POST /api/auth/sessions/revoke-all` — Kick an individual unauthorized device or sign out all devices.
+- `POST /api/auth/delete-account` — Self-service Google Play / privacy account deletion (verifies password for local users, blocks if active stay or unpaid dues remain, erases PII and revokes all sessions).
 - `POST /api/security/link-check` — Validate an external URL against SSRF and egress allowlist policy.
 - **Middleware & Guards:** App WAF (`403 WAF_BLOCKED`), global Redis DDoS shield & auto-ban (`429`), anti-enumeration login errors (`401 Invalid credentials or account unavailable`), AES-256-GCM field encryption, Admin Access Gateway (CIDR/gateway token/mTLS), singleflight stampede-safe cache, and 3-tier priority background queue (`P0` > `P1` > `P2`).
