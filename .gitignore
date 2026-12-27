@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.env.example
 
 # Python
 .venv/
@@ -16,3 +17,8 @@ dist/
 # Editor & OS
 .vscode/
 .DS_Store
+
+# Generated local mTLS private keys & certs
+infra/mtls/certs/
+*.key
+*.pem
