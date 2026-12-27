@@ -17,6 +17,8 @@ from app.models.user import User
 from app.schemas.auth import (
     AuthConfigResponse,
     AuthTokenResponse,
+    DeleteAccountRequest,
+    DeleteAccountResponse,
     GoogleAuthRequest,
     GoogleAuthResponse,
     LinkSafetyCheckRequest,
@@ -268,6 +270,22 @@ async def check_external_link_safety(
             egress_allowed=False,
             reason=str(exc),
         )
+
+
+@router.post("/auth/delete-account", response_model=DeleteAccountResponse)
+async def delete_my_account(
+    payload: DeleteAccountRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DeleteAccountResponse:
+    """Erase user PII, deactivate account, and revoke all active sessions."""
+    return await AuthService.delete_account(
+        db,
+        user=current_user,
+        payload=payload,
+        client_ip=resolve_client_ip(request),
+    )
 
 
 @router.get("/students/lookup", response_model=StudentLookupResponse)

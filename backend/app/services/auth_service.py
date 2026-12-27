@@ -9,11 +9,12 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, or_, select
+from sqlalchemy import delete, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.dependencies import is_user_platform_admin
+from app.core.elastic import index_property_doc
 from app.core.mongo import MongoAuditRepository
 from app.core.redis_client import (
     is_jti_revoked,
@@ -32,11 +33,15 @@ from app.core.security import (
     verify_google_id_token,
     verify_password,
 )
+from app.models.billing import RentLedger
+from app.models.property import Property
 from app.models.tenancy import Tenancy
 from app.models.user import ParentalConsent, User, UserSession
 from app.schemas.auth import (
     AuthConfigResponse,
     AuthTokenResponse,
+    DeleteAccountRequest,
+    DeleteAccountResponse,
     GoogleAuthRequest,
     GoogleAuthResponse,
     LoginRequest,
@@ -896,6 +901,133 @@ class AuthService:
         return SessionRevokeResponse(
             revoked_count=len(rows),
             message=f"All {len(rows)} active device session(s) signed out.",
+        )
+
+    @staticmethod
+    async def delete_account(
+        db: AsyncSession,
+        *,
+        user: User,
+        payload: DeleteAccountRequest,
+        client_ip: str = "unknown",
+    ) -> DeleteAccountResponse:
+        if user.auth_provider == "local" and user.password_hash is not None:
+            if not payload.password or not verify_password(payload.password, user.password_hash):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Current password is required to delete your account",
+                )
+
+        if user.role == "student":
+            active_stay = (
+                await db.execute(
+                    select(Tenancy.id).where(
+                        Tenancy.student_id == user.id,
+                        Tenancy.status.in_(("active", "notice_period")),
+                    )
+                )
+            ).scalar_one_or_none()
+            if active_stay is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Please complete move-out from your active PG stay before deleting your account",
+                )
+            unpaid_due = (
+                await db.execute(
+                    select(RentLedger.id).where(
+                        RentLedger.student_id == user.id,
+                        RentLedger.status.in_(("pending", "partial", "overdue")),
+                    )
+                )
+            ).scalar_one_or_none()
+            if unpaid_due is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Please settle or waive pending rent/deposit invoices before deleting your account",
+                )
+
+        if user.role == "owner":
+            owner_active_stay = (
+                await db.execute(
+                    select(Tenancy.id)
+                    .join(Property, Tenancy.property_id == Property.id)
+                    .where(
+                        Property.owner_id == user.id,
+                        Tenancy.status.in_(("active", "notice_period")),
+                    )
+                )
+            ).scalar_one_or_none()
+            if owner_active_stay is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Please complete move-out for all active residents in your PGs before deleting your account",
+                )
+            owned_props = list(
+                (
+                    await db.execute(
+                        select(Property).where(Property.owner_id == user.id, Property.is_active.is_(True))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for prop in owned_props:
+                prop.is_active = False
+                await index_property_doc(
+                    {
+                        "property_id": str(prop.id),
+                        "owner_id": str(prop.owner_id),
+                        "name": prop.name,
+                        "area": prop.area,
+                        "city": prop.city,
+                        "state": prop.state,
+                        "pincode": prop.pincode,
+                        "address_line": prop.address_line,
+                        "gender_type": prop.gender_type,
+                        "amenities": prop.amenities,
+                        "is_active": False,
+                    }
+                )
+
+        # Revoke all device sessions and wipe PII while preserving accounting referential integrity
+        sessions = list(
+            (await db.execute(select(UserSession).where(UserSession.user_id == user.id)))
+            .scalars()
+            .all()
+        )
+        now = datetime.now(UTC)
+        ttl = max(3600, get_settings().REFRESH_TOKEN_EXPIRE_DAYS * 86_400)
+        for sess in sessions:
+            sess.is_active = False
+            sess.revoked_at = now
+            sess.revoked_reason = "account_deleted"
+            await revoke_session_id(str(sess.id), ttl)
+
+        await db.execute(delete(ParentalConsent).where(ParentalConsent.minor_user_id == user.id))
+
+        user.full_name = "Deleted User"
+        user.email = f"deleted_{user.id.hex}@deleted.pgpilot.local"
+        user.phone = f"del_{user.id.hex[:15]}"
+        user.password_hash = None
+        user.google_sub = None
+        user.date_of_birth = None
+        user.email_verified = False
+        user.is_active = False
+        await db.commit()
+
+        await set_active_user_session(str(user.id), "deleted", ttl)
+        await MongoAuditRepository.log_security_event(
+            event_type="account_deleted",
+            severity="high",
+            actor_id=str(user.id),
+            actor_role=user.role,
+            ip_address=mask_ip_address(client_ip),
+            path="/api/auth/delete-account",
+            outcome="erased",
+        )
+        return DeleteAccountResponse(
+            deleted=True,
+            message="Your account has been permanently deactivated and personal data erased.",
         )
 
     @staticmethod

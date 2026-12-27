@@ -228,3 +228,17 @@ class LinkSafetyCheckResponse(ORMResponseModel):
     ssrf_safe: bool
     egress_allowed: bool
     reason: str
+
+
+class DeleteAccountRequest(StrictRequestModel):
+    """Self-service account deletion request for Google Play Store / privacy compliance."""
+
+    confirm_text: Literal["DELETE"]
+    password: str | None = Field(default=None, max_length=128)
+
+
+class DeleteAccountResponse(ORMResponseModel):
+    """Confirmation that personal data has been erased and sessions revoked."""
+
+    deleted: bool
+    message: str

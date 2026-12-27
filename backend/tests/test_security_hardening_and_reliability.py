@@ -36,7 +36,7 @@ from app.jobs.priority_queue import (
     register_job_handler,
 )
 from app.main import create_app
-from app.schemas.auth import LoginRequest
+from app.schemas.auth import DeleteAccountRequest, LoginRequest
 from app.services.auth_service import AuthService
 
 
@@ -275,6 +275,7 @@ async def test_admin_access_gateway_blocks_unauthorized_ip_or_secret(
 ) -> None:
     monkeypatch.setenv("ADMIN_ALLOWED_CIDRS", "10.10.0.0/16")
     monkeypatch.setenv("ADMIN_GATEWAY_SECRET", "super_secret_admin_gateway_token_123")
+    monkeypatch.setenv("ADMIN_REQUIRE_MTLS", "false")
     monkeypatch.setenv("ADMIN_GATEWAY_STEALTH_404", "true")
     from app.core.config import get_settings
 
@@ -387,3 +388,50 @@ async def test_security_audit_log_records_and_lists_events() -> None:
     with patch("app.core.mongo.get_mongo_db", side_effect=RuntimeError("offline")):
         items = await MongoAuditRepository.list_security_events(limit=10)
     assert any(item["event_type"] == "test_audit_marker" for item in items)
+
+
+@pytest.mark.asyncio
+async def test_delete_account_blocks_active_stay_and_erases_pii_when_clear() -> None:
+    uid = uuid.uuid4()
+    student = SimpleNamespace(
+        id=uid,
+        role="student",
+        auth_provider="google",
+        password_hash=None,
+        full_name="Real Name",
+        email="student@gmail.com",
+        phone="+919999998888",
+        google_sub="sub_123",
+        date_of_birth="2002-01-01",
+        email_verified=True,
+        is_active=True,
+    )
+
+    active_stay_res = MagicMock()
+    active_stay_res.scalar_one_or_none.return_value = uuid.uuid4()
+    db_busy = AsyncMock()
+    db_busy.execute.return_value = active_stay_res
+
+    with pytest.raises(HTTPException) as exc_stay:
+        await AuthService.delete_account(
+            db_busy, user=student, payload=DeleteAccountRequest(confirm_text="DELETE")
+        )
+    assert exc_stay.value.status_code == 409
+
+    # Clear path: no active stays, no unpaid dues -> erases PII & marks inactive
+    clear_res = MagicMock()
+    clear_res.scalar_one_or_none.return_value = None
+    clear_res.scalars.return_value.all.return_value = []
+    db_clear = AsyncMock()
+    db_clear.execute.return_value = clear_res
+
+    with patch("app.services.auth_service.set_active_user_session", AsyncMock()):
+        res = await AuthService.delete_account(
+            db_clear, user=student, payload=DeleteAccountRequest(confirm_text="DELETE")
+        )
+
+    assert res.deleted is True
+    assert student.is_active is False
+    assert student.full_name == "Deleted User"
+    assert student.google_sub is None
+    assert "deleted.pgpilot.local" in student.email
