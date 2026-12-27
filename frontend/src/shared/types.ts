@@ -654,3 +654,52 @@ export interface StayRequestOut {
   responded_at: string | null;
   created_at: string;
 }
+
+export interface UserSessionOut {
+  id: string;
+  device_name: string;
+  user_agent: string;
+  ip_masked: string;
+  region: string;
+  is_active: boolean;
+  is_current: boolean;
+  created_at: string;
+  last_seen_at: string;
+  revoked_at: string | null;
+  revoked_reason: string | null;
+}
+
+export interface SessionListResponse {
+  single_device_enforced: boolean;
+  sessions: UserSessionOut[];
+}
+
+export interface SessionRevokeResponse {
+  revoked_count: number;
+  message: string;
+}
+
+export interface SecurityAuditEvent {
+  event_type: string;
+  severity: string;
+  actor_id: string | null;
+  actor_role: string | null;
+  ip_address: string | null;
+  path: string | null;
+  outcome: string;
+  details: Record<string, unknown>;
+  recorded_at: string;
+}
+
+export interface AdminSystemStatus {
+  region: string;
+  instance_id: string;
+  security_controls: Record<string, boolean | number>;
+  quotas: Record<string, number>;
+  priority_queues: {
+    p0_critical: number;
+    p1_high: number;
+    p2_low: number;
+    dlq: number;
+  };
+}

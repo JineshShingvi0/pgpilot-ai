@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ssl
 from collections.abc import AsyncGenerator
 
 from sqlalchemy import text
@@ -22,7 +23,19 @@ _ro_session_factory: async_sessionmaker[AsyncSession] | None = None
 
 def _build_connect_args(url: str) -> dict[str, object]:
     settings = get_settings()
-    if url.startswith("postgresql") and settings.DB_SSL_MODE != "disable":
+    if not url.startswith("postgresql"):
+        return {}
+    if settings.MTLS_ENABLED and settings.MTLS_CA_CERT_PATH:
+        ctx = ssl.create_default_context(cafile=settings.MTLS_CA_CERT_PATH)
+        if settings.MTLS_CLIENT_CERT_PATH and settings.MTLS_CLIENT_KEY_PATH:
+            ctx.load_cert_chain(
+                certfile=settings.MTLS_CLIENT_CERT_PATH,
+                keyfile=settings.MTLS_CLIENT_KEY_PATH,
+            )
+        ctx.check_hostname = True
+        ctx.verify_mode = ssl.CERT_REQUIRED
+        return {"ssl": ctx}
+    if settings.DB_SSL_MODE != "disable":
         return {"ssl": settings.DB_SSL_MODE}
     return {}
 

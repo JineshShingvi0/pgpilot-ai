@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -19,9 +20,12 @@ from app.core.database import (
     get_rw_session_factory,
     init_postgres_engines,
 )
+from app.core.ddos import check_ddos_shield, record_security_strike, resolve_client_ip
 from app.core.elastic import close_elasticsearch, ensure_es_indexes, init_elasticsearch
-from app.core.mongo import close_mongo, init_mongo
+from app.core.firewall import inspect_request_waf
+from app.core.mongo import MongoAuditRepository, close_mongo, init_mongo
 from app.core.redis_client import close_redis, init_redis
+from app.core.security import mask_ip_address
 from app.jobs.scheduler import start_scheduler, stop_scheduler
 from app.services.inventory_service import InventoryService
 
@@ -76,11 +80,20 @@ def create_app() -> FastAPI:
         allow_origins=settings.ALLOWED_ORIGINS,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Razorpay-Signature", "X-Razorpay-Event-Id"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Razorpay-Signature",
+            "X-Razorpay-Event-Id",
+            "X-Admin-Gateway-Token",
+        ],
     )
 
     @app.middleware("http")
     async def security_and_size_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        client_ip = resolve_client_ip(request)
+
         content_length = request.headers.get("content-length")
         if content_length is not None:
             try:
@@ -98,12 +111,56 @@ def create_app() -> FastAPI:
                     content={"detail": "Invalid Content-Length header", "error_code": "BAD_REQUEST"},
                 )
 
+        ddos_ok, ddos_reason = await check_ddos_shield(client_ip)
+        if not ddos_ok:
+            await MongoAuditRepository.log_security_event(
+                event_type="ddos_blocked",
+                severity="high",
+                ip_address=mask_ip_address(client_ip),
+                path=request.url.path,
+                outcome="blocked",
+                details={"reason": ddos_reason},
+            )
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={
+                    "detail": "Too many requests from your network. Temporary protection active.",
+                    "error_code": ddos_reason or "DDOS_RATE_LIMIT",
+                },
+                headers={"Retry-After": str(settings.DDOS_BAN_SECONDS)},
+            )
+
+        if settings.WAF_ENABLED:
+            body_bytes: bytes | None = None
+            if request.method in ("POST", "PUT", "PATCH"):
+                body_bytes = await request.body()
+            waf_hit = inspect_request_waf(request, body_bytes)
+            if waf_hit:
+                banned = await record_security_strike(client_ip)
+                await MongoAuditRepository.log_security_event(
+                    event_type="waf_blocked",
+                    severity="high",
+                    ip_address=mask_ip_address(client_ip),
+                    path=request.url.path,
+                    outcome="banned" if banned else "blocked",
+                    details={"rule": waf_hit},
+                )
+                return JSONResponse(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    content={
+                        "detail": "Request blocked by application security firewall",
+                        "error_code": "WAF_BLOCKED",
+                    },
+                )
+
         response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Served-By-Region"] = settings.APP_REGION
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-        if request.url.path.startswith(("/api/auth", "/api/payments")):
+        if request.url.path.startswith(("/api/auth", "/api/payments", "/api/admin")):
             response.headers["Cache-Control"] = "no-store"
         return response
 

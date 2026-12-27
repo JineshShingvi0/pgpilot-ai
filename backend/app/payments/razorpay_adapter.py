@@ -10,7 +10,9 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
+from app.core.egress import OutboundEgressError, assert_egress_allowed, create_safe_egress_client
 from app.core.security import verify_hmac_sha256
+from app.core.ssrf import SSRFBlockedError
 from app.payments.base import (
     GatewayOrderResult,
     ParsedWebhookEvent,
@@ -71,10 +73,17 @@ class RazorpayAdapter(PaymentGatewayAdapter):
             "notes": notes,
         }
 
+        target_url = f"{settings.RAZORPAY_API_BASE_URL}/orders"
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            assert_egress_allowed(target_url, resolve_dns=True)
+        except (OutboundEgressError, SSRFBlockedError) as exc:
+            logger.error("Blocked Razorpay order egress request: %s", type(exc).__name__)
+            raise PaymentGatewayError("Payment gateway endpoint blocked by security policy") from exc
+
+        try:
+            async with create_safe_egress_client(timeout=10.0) as client:
                 response = await client.post(
-                    f"{settings.RAZORPAY_API_BASE_URL}/orders",
+                    target_url,
                     auth=(key_id, key_secret),
                     json=payload,
                 )

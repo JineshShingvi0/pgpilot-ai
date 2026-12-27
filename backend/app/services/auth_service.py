@@ -14,18 +14,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.dependencies import is_user_platform_admin
-from app.core.redis_client import is_jti_revoked, revoke_jti
+from app.core.mongo import MongoAuditRepository
+from app.core.redis_client import (
+    is_jti_revoked,
+    revoke_jti,
+    revoke_session_id,
+    set_active_user_session,
+)
 from app.core.security import (
     SecurityError,
     create_access_token,
     create_refresh_token,
     decode_token,
     hash_password,
+    mask_ip_address,
+    summarize_user_agent,
     verify_google_id_token,
     verify_password,
 )
 from app.models.tenancy import Tenancy
-from app.models.user import ParentalConsent, User
+from app.models.user import ParentalConsent, User, UserSession
 from app.schemas.auth import (
     AuthConfigResponse,
     AuthTokenResponse,
@@ -38,10 +46,13 @@ from app.schemas.auth import (
     ParentConsentResendRequest,
     ParentConsentResendResponse,
     RegisterRequest,
+    SessionListResponse,
+    SessionRevokeResponse,
     StudentLookupItem,
     StudentLookupResponse,
     TokenRefreshResponse,
     UserOut,
+    UserSessionOut,
 )
 from app.services.email_service import EmailService
 
@@ -145,6 +156,79 @@ def build_user_out(user: User) -> UserOut:
     return out
 
 
+_GENERIC_LOGIN_ERROR = "Invalid credentials or account unavailable"
+
+
+async def _issue_single_device_session(
+    db: AsyncSession,
+    *,
+    user: User,
+    client_ip: str = "unknown",
+    user_agent: str = "",
+) -> tuple[str, str, int, UserSession]:
+    """Enforce single active device: revoke previous active sessions and issue a fresh pair."""
+    settings = get_settings()
+    now = datetime.now(UTC)
+
+    prior_sessions = list(
+        (
+            await db.execute(
+                select(UserSession).where(
+                    UserSession.user_id == user.id,
+                    UserSession.is_active.is_(True),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    session_ttl = max(3600, settings.REFRESH_TOKEN_EXPIRE_DAYS * 86_400)
+    replaced_count = 0
+    for old in prior_sessions:
+        old.is_active = False
+        old.revoked_at = now
+        old.revoked_reason = "replaced_by_new_device"
+        await revoke_session_id(str(old.id), session_ttl)
+        replaced_count += 1
+
+    new_session = UserSession(
+        user_id=user.id,
+        device_name=summarize_user_agent(user_agent),
+        user_agent=(user_agent or "Unknown")[:300],
+        ip_masked=mask_ip_address(client_ip),
+        region=settings.APP_REGION,
+        is_active=True,
+        last_seen_at=now,
+    )
+    db.add(new_session)
+    await db.commit()
+    await db.refresh(new_session)
+
+    await set_active_user_session(str(user.id), str(new_session.id), session_ttl)
+    await MongoAuditRepository.log_security_event(
+        event_type="session_replaced_new_device" if replaced_count > 0 else "login_success",
+        severity="medium" if replaced_count > 0 else "info",
+        actor_id=str(user.id),
+        actor_role=user.role,
+        ip_address=new_session.ip_masked,
+        path="/api/auth",
+        outcome="allowed",
+        details={
+            "device_name": new_session.device_name,
+            "replaced_sessions": replaced_count,
+            "region": settings.APP_REGION,
+        },
+    )
+
+    access_token, _, expires_in = create_access_token(
+        str(user.id), user.role, session_id=str(new_session.id)  # type: ignore[arg-type]
+    )
+    refresh_token, _, _ = create_refresh_token(
+        str(user.id), user.role, session_id=str(new_session.id)  # type: ignore[arg-type]
+    )
+    return access_token, refresh_token, expires_in, new_session
+
+
 class AuthService:
     """Handles registration, login, Google Sign-In, age/consent checks, and JWT rotation."""
 
@@ -160,7 +244,13 @@ class AuthService:
         )
 
     @staticmethod
-    async def register(db: AsyncSession, payload: RegisterRequest) -> AuthTokenResponse:
+    async def register(
+        db: AsyncSession,
+        payload: RegisterRequest,
+        *,
+        client_ip: str = "unknown",
+        user_agent: str = "",
+    ) -> AuthTokenResponse:
         if not get_settings().ALLOW_PASSWORD_REGISTRATION:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -213,8 +303,9 @@ class AuthService:
                 consent_email_sent=sent,
             )
 
-        access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
-        refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
+        access_token, refresh_token, expires_in, _ = await _issue_single_device_session(
+            db, user=user, client_ip=client_ip, user_agent=user_agent
+        )
         return AuthTokenResponse(
             user=build_user_out(user),
             access_token=access_token,
@@ -223,38 +314,45 @@ class AuthService:
         )
 
     @staticmethod
-    async def login(db: AsyncSession, payload: LoginRequest) -> AuthTokenResponse:
+    async def login(
+        db: AsyncSession,
+        payload: LoginRequest,
+        *,
+        client_ip: str = "unknown",
+        user_agent: str = "",
+    ) -> AuthTokenResponse:
         normalized_email = payload.email.lower().strip()
         result = await db.execute(select(User).where(User.email == normalized_email))
         user = result.scalar_one_or_none()
 
+        password_ok = (
+            user is not None
+            and user.password_hash is not None
+            and verify_password(payload.password, user.password_hash)
+        )
+        # Keep login response identical across nonexistent, wrong-password, unconsented, or disabled accounts
         if (
-            user is None
-            or user.password_hash is None
-            or not verify_password(payload.password, user.password_hash)
+            not password_ok
+            or user is None
+            or not user.is_active
+            or user.consent_status not in ("not_required", "approved")
         ):
+            await MongoAuditRepository.log_security_event(
+                event_type="login_failed",
+                severity="medium",
+                actor_id=str(user.id) if user is not None else None,
+                ip_address=mask_ip_address(client_ip),
+                path="/api/auth/login",
+                outcome="denied",
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password",
-            )
-        if user.consent_status == "pending_parent_consent":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Parental Gmail consent is still pending before this account can sign in",
-            )
-        if user.consent_status == "rejected":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Parental consent for this account was declined",
-            )
-        if not user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Account is deactivated",
+                detail=_GENERIC_LOGIN_ERROR,
             )
 
-        access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
-        refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
+        access_token, refresh_token, expires_in, _ = await _issue_single_device_session(
+            db, user=user, client_ip=client_ip, user_agent=user_agent
+        )
         return AuthTokenResponse(
             user=build_user_out(user),
             access_token=access_token,
@@ -264,7 +362,11 @@ class AuthService:
 
     @staticmethod
     async def authenticate_google(
-        db: AsyncSession, payload: GoogleAuthRequest
+        db: AsyncSession,
+        payload: GoogleAuthRequest,
+        *,
+        client_ip: str = "unknown",
+        user_agent: str = "",
     ) -> GoogleAuthResponse:
         try:
             identity = await asyncio.to_thread(verify_google_id_token, payload.id_token)
@@ -377,8 +479,9 @@ class AuthService:
                     full_name=user.full_name,
                 )
 
-        access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
-        refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
+        access_token, refresh_token, expires_in, _ = await _issue_single_device_session(
+            db, user=user, client_ip=client_ip, user_agent=user_agent
+        )
         return GoogleAuthResponse(
             requires_onboarding=False,
             user=build_user_out(user),
@@ -640,15 +743,159 @@ class AuthService:
                 detail="User account is inactive or invalid",
             )
 
+        if claims.sid:
+            try:
+                sess_uuid = UUID(claims.sid)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Malformed session identifier",
+                ) from exc
+            sess = (
+                await db.execute(
+                    select(UserSession).where(
+                        UserSession.id == sess_uuid, UserSession.user_id == user.id
+                    )
+                )
+            ).scalar_one_or_none()
+            if sess is not None and not sess.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Session was signed out or replaced by another device",
+                )
+
         ttl = max(1, int((claims.exp - datetime.now(UTC)).total_seconds()))
         await revoke_jti(claims.jti, ttl)
 
-        access_token, _, expires_in = create_access_token(str(user.id), user.role)  # type: ignore[arg-type]
-        new_refresh_token, _, _ = create_refresh_token(str(user.id), user.role)  # type: ignore[arg-type]
+        access_token, _, expires_in = create_access_token(
+            str(user.id), user.role, session_id=claims.sid  # type: ignore[arg-type]
+        )
+        new_refresh_token, _, _ = create_refresh_token(
+            str(user.id), user.role, session_id=claims.sid  # type: ignore[arg-type]
+        )
         return TokenRefreshResponse(
             access_token=access_token,
             refresh_token=new_refresh_token,
             expires_in=expires_in,
+        )
+
+    @staticmethod
+    async def list_sessions(
+        db: AsyncSession, *, user_id: UUID, current_sid: str | None
+    ) -> SessionListResponse:
+        rows = list(
+            (
+                await db.execute(
+                    select(UserSession)
+                    .where(UserSession.user_id == user_id)
+                    .order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc())
+                    .limit(15)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        items = [
+            UserSessionOut(
+                id=s.id,
+                device_name=s.device_name,
+                user_agent=s.user_agent,
+                ip_masked=s.ip_masked,
+                region=s.region,
+                is_active=s.is_active,
+                is_current=(current_sid is not None and str(s.id) == current_sid),
+                created_at=s.created_at,
+                last_seen_at=s.last_seen_at,
+                revoked_at=s.revoked_at,
+                revoked_reason=s.revoked_reason,
+            )
+            for s in rows
+        ]
+        return SessionListResponse(single_device_enforced=True, sessions=items)
+
+    @staticmethod
+    async def revoke_session(
+        db: AsyncSession,
+        *,
+        user: User,
+        session_id: UUID,
+        client_ip: str = "unknown",
+        reason: str = "kicked_by_user",
+    ) -> SessionRevokeResponse:
+        sess = (
+            await db.execute(
+                select(UserSession).where(
+                    UserSession.id == session_id, UserSession.user_id == user.id
+                )
+            )
+        ).scalar_one_or_none()
+        if sess is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Device session not found",
+            )
+        settings = get_settings()
+        ttl = max(3600, settings.REFRESH_TOKEN_EXPIRE_DAYS * 86_400)
+        if not sess.is_active:
+            return SessionRevokeResponse(revoked_count=0, message="Device already signed out")
+
+        sess.is_active = False
+        sess.revoked_at = datetime.now(UTC)
+        sess.revoked_reason = reason
+        await db.commit()
+        await revoke_session_id(str(sess.id), ttl)
+        await MongoAuditRepository.log_security_event(
+            event_type="session_revoked",
+            severity="medium",
+            actor_id=str(user.id),
+            actor_role=user.role,
+            ip_address=mask_ip_address(client_ip),
+            path="/api/auth/sessions/revoke",
+            outcome="revoked",
+            details={"kicked_session_id": str(sess.id), "reason": reason},
+        )
+        return SessionRevokeResponse(
+            revoked_count=1,
+            message=f"Signed out device: {sess.device_name}",
+        )
+
+    @staticmethod
+    async def revoke_all_sessions(
+        db: AsyncSession, *, user: User, client_ip: str = "unknown"
+    ) -> SessionRevokeResponse:
+        rows = list(
+            (
+                await db.execute(
+                    select(UserSession).where(
+                        UserSession.user_id == user.id, UserSession.is_active.is_(True)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        settings = get_settings()
+        ttl = max(3600, settings.REFRESH_TOKEN_EXPIRE_DAYS * 86_400)
+        now = datetime.now(UTC)
+        for sess in rows:
+            sess.is_active = False
+            sess.revoked_at = now
+            sess.revoked_reason = "revoked_all_devices"
+            await revoke_session_id(str(sess.id), ttl)
+        await db.commit()
+        await MongoAuditRepository.log_security_event(
+            event_type="sessions_revoked_all",
+            severity="high",
+            actor_id=str(user.id),
+            actor_role=user.role,
+            ip_address=mask_ip_address(client_ip),
+            path="/api/auth/sessions/revoke-all",
+            outcome="revoked",
+            details={"count": len(rows)},
+        )
+        return SessionRevokeResponse(
+            revoked_count=len(rows),
+            message=f"All {len(rows)} active device session(s) signed out.",
         )
 
     @staticmethod

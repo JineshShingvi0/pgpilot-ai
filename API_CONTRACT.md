@@ -1267,3 +1267,14 @@ Common status codes: `400`, `401` (invalid/expired JWT), `403` (role or ownershi
 - `POST /api/admin/earnings/backfill` — Compute missing commission and move-in fee entries for existing payments and tenancies.
 - `POST /api/admin/earnings/generate-saas` — Generate monthly per-bed SaaS invoices per owner idempotently.
 - `POST /api/admin/earnings/{earning_id}/settle` & `POST /api/admin/earnings/settle-owner/{owner_id}` — Mark accrued platform earnings as settled.
+- `GET /api/admin/audit-logs` & `GET /api/admin/system-status` — Inspect security/WAF/DDoS/session audit events, multi-region metadata, customer quotas, and priority job queue depths.
+
+---
+
+## 13. Security Hardening, Single-Device Sessions & Reliability Controls
+
+- `POST /api/auth/logout` — Revoke current device session immediately.
+- `GET /api/auth/sessions` — List active and past login devices (`device_name`, `ip_masked`, `region`, `is_current`).
+- `POST /api/auth/sessions/{session_id}/revoke` & `POST /api/auth/sessions/revoke-all` — Kick an individual unauthorized device or sign out all devices.
+- `POST /api/security/link-check` — Validate an external URL against SSRF and egress allowlist policy.
+- **Middleware & Guards:** App WAF (`403 WAF_BLOCKED`), global Redis DDoS shield & auto-ban (`429`), anti-enumeration login errors (`401 Invalid credentials or account unavailable`), AES-256-GCM field encryption, Admin Access Gateway (CIDR/gateway token/mTLS), singleflight stampede-safe cache, and 3-tier priority background queue (`P0` > `P1` > `P2`).

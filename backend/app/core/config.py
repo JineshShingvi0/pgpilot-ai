@@ -50,6 +50,53 @@ class Settings(BaseSettings):
     RATE_LIMIT_ENABLED: bool = True
     MAX_REQUEST_BODY_BYTES: int = Field(default=1_048_576, ge=1024, le=10_485_760)
 
+    # Firewall (App WAF), DDoS Shield & Proxy Trust
+    WAF_ENABLED: bool = True
+    DDOS_PROTECTION_ENABLED: bool = True
+    DDOS_GLOBAL_RPM: int = Field(default=240, ge=20, le=10000)
+    DDOS_STRIKE_THRESHOLD: int = Field(default=5, ge=2, le=50)
+    DDOS_BAN_SECONDS: int = Field(default=300, ge=30, le=86400)
+    TRUSTED_PROXY_IPS: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["127.0.0.1", "::1"]
+    )
+
+    # SSRF Protection & Outbound Egress Allowlist
+    SSRF_BLOCK_PRIVATE_IPS: bool = True
+    EGRESS_ALLOWED_HOSTS: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: [
+            "api.razorpay.com",
+            "oauth2.googleapis.com",
+            "www.googleapis.com",
+            "generativelanguage.googleapis.com",
+            "smtp.gmail.com",
+        ]
+    )
+
+    # Field-Level Encryption (AES-256-GCM for sensitive DB columns)
+    DATA_ENCRYPTION_KEY: SecretStr | None = None
+
+    # mTLS Service-to-Service & Database Mutual TLS
+    MTLS_ENABLED: bool = False
+    MTLS_CA_CERT_PATH: str = ""
+    MTLS_CLIENT_CERT_PATH: str = ""
+    MTLS_CLIENT_KEY_PATH: str = ""
+    MTLS_REQUIRE_INTERNAL_CERT: bool = False
+    MTLS_ALLOWED_CLIENT_CNS: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    # Admin Access Gateway
+    ADMIN_ALLOWED_CIDRS: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    ADMIN_GATEWAY_SECRET: SecretStr | None = None
+    ADMIN_REQUIRE_MTLS: bool = False
+    ADMIN_GATEWAY_STEALTH_404: bool = False
+
+    # Multi-Region Identity & Per-Customer Quotas
+    APP_REGION: str = Field(default="ap-south-1", min_length=2, max_length=64)
+    INSTANCE_ID: str = Field(default="primary-1", min_length=2, max_length=64)
+    MAX_PROPERTIES_PER_OWNER: int = Field(default=25, ge=1, le=500)
+    MAX_BEDS_PER_OWNER: int = Field(default=1000, ge=1, le=50000)
+    CUSTOMER_RPM_LIMIT: int = Field(default=180, ge=10, le=5000)
+    AI_DAILY_QUOTA_PER_OWNER: int = Field(default=100, ge=1, le=5000)
+
     # Database 1: PostgreSQL (Primary ACID Store)
     DATABASE_URL: SecretStr
     DATABASE_READONLY_URL: SecretStr | None = None
@@ -109,7 +156,16 @@ class Settings(BaseSettings):
     DAILY_RENT_JOB_CRON: str = "5 0 * * *"
     DAILY_RISK_JOB_CRON: str = "0 6 * * *"
 
-    @field_validator("ALLOWED_ORIGINS", "TRUSTED_HOSTS", "ADMIN_EMAILS", mode="before")
+    @field_validator(
+        "ALLOWED_ORIGINS",
+        "TRUSTED_HOSTS",
+        "ADMIN_EMAILS",
+        "TRUSTED_PROXY_IPS",
+        "EGRESS_ALLOWED_HOSTS",
+        "MTLS_ALLOWED_CLIENT_CNS",
+        "ADMIN_ALLOWED_CIDRS",
+        mode="before",
+    )
     @classmethod
     def _split_csv_list(cls, value: object) -> list[str]:
         if isinstance(value, str):
@@ -157,6 +213,8 @@ class Settings(BaseSettings):
             "GEMINI_API_KEY": self.GEMINI_API_KEY,
             "RAZORPAY_KEY_SECRET": self.RAZORPAY_KEY_SECRET,
             "RAZORPAY_WEBHOOK_SECRET": self.RAZORPAY_WEBHOOK_SECRET,
+            "DATA_ENCRYPTION_KEY": self.DATA_ENCRYPTION_KEY,
+            "ADMIN_GATEWAY_SECRET": self.ADMIN_GATEWAY_SECRET,
         }
 
         placeholder_hits = [

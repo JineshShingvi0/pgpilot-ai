@@ -52,6 +52,8 @@ class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     service: str
     version: str
+    region: str
+    instance_id: str
     database: Literal["connected", "disconnected"]
     redis: Literal["connected", "disconnected"]
     mongodb: Literal["connected", "disconnected"]

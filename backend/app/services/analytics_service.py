@@ -11,7 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.redis_client import cache_get_json, cache_set_json
+from app.core.redis_client import cache_get_or_set_singleflight
 from app.models.billing import RentLedger
 from app.models.complaint import Complaint
 from app.models.property import Bed, Property, Room
@@ -46,9 +46,18 @@ class AnalyticsService:
     ) -> PortfolioAnalyticsResponse:
         month_start = (billing_month or date.today()).replace(day=1)
         cache_key = f"analytics:{owner_id}:portfolio:{month_start.isoformat()}"
-        cached = await cache_get_json(cache_key)
-        if cached is not None:
-            return PortfolioAnalyticsResponse.model_validate(cached)
+
+        async def _compute() -> dict[str, Any]:
+            res = await AnalyticsService._compute_portfolio_analytics(db, owner_id, month_start)
+            return res.model_dump(mode="json")
+
+        payload = await cache_get_or_set_singleflight(cache_key, _compute)
+        return PortfolioAnalyticsResponse.model_validate(payload)
+
+    @staticmethod
+    async def _compute_portfolio_analytics(
+        db: AsyncSession, owner_id: UUID, month_start: date
+    ) -> PortfolioAnalyticsResponse:
 
         props = list(
             (
@@ -172,7 +181,7 @@ class AnalyticsService:
                 )
             )
 
-        response = PortfolioAnalyticsResponse(
+        return PortfolioAnalyticsResponse(
             billing_month=month_start,
             kpis=PortfolioKPIs(
                 total_properties=len(props),
@@ -190,8 +199,6 @@ class AnalyticsService:
             ),
             properties=prop_summaries,
         )
-        await cache_set_json(cache_key, response.model_dump(mode="json"))
-        return response
 
     @staticmethod
     async def get_property_analytics(

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.elastic import index_property_doc, ping_elasticsearch, search_owner_properties
+from app.core.quotas import enforce_owner_inventory_quota
 from app.core.redis_client import cache_invalidate_prefix
 from app.models.property import Bed, Property, Room
 from app.models.tenancy import Tenancy
@@ -129,6 +130,7 @@ class InventoryService:
     async def create_property(
         db: AsyncSession, owner_id: UUID, payload: PropertyCreate
     ) -> PropertyOut:
+        await enforce_owner_inventory_quota(db, owner_id, add_properties=1)
         prop = Property(
             owner_id=owner_id,
             name=payload.name,
@@ -426,6 +428,9 @@ class InventoryService:
         db: AsyncSession, owner_id: UUID, property_id: UUID, payload: RoomCreate
     ) -> RoomOut:
         await InventoryService._get_owned_property(db, owner_id, property_id)
+        await enforce_owner_inventory_quota(
+            db, owner_id, add_beds=max(1, len(payload.bed_labels))
+        )
         dup = await db.execute(
             select(Room.id).where(
                 Room.property_id == property_id, Room.room_number == payload.room_number

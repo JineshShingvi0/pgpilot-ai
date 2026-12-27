@@ -19,6 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.encryption import EncryptedString
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
@@ -83,7 +84,7 @@ class ParentalConsent(UUIDPrimaryKeyMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    parent_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    parent_email: Mapped[str] = mapped_column(EncryptedString(), nullable=False)
     parent_full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     parent_google_sub: Mapped[str | None] = mapped_column(String(255), nullable=True)
     consent_token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -95,3 +96,33 @@ class ParentalConsent(UUIDPrimaryKeyMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class UserSession(UUIDPrimaryKeyMixin, Base):
+    """Single-device active session tracking so users can inspect & kick devices."""
+
+    __tablename__ = "user_sessions"
+    __table_args__ = (
+        Index("idx_user_sessions_user_active", "user_id", "is_active"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    device_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    user_agent: Mapped[str] = mapped_column(String(300), nullable=False)
+    ip_masked: Mapped[str] = mapped_column(String(64), nullable=False)
+    region: Mapped[str] = mapped_column(String(64), nullable=False, default="ap-south-1")
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)

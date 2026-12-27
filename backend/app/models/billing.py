@@ -26,6 +26,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.encryption import EncryptedString
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 payment_receipt_seq = Sequence("payment_receipt_seq", start=1, metadata=Base.metadata)
@@ -180,7 +181,7 @@ class Payment(UUIDPrimaryKeyMixin, Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     payment_method: Mapped[str] = mapped_column(String(24), nullable=False)
     gateway_payment_id: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
-    reference_number: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    reference_number: Mapped[str | None] = mapped_column(EncryptedString(), nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     paid_at: Mapped[datetime] = mapped_column(

@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, status
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.ddos import resolve_client_ip
 from app.core.dependencies import get_current_user, require_owner
+from app.core.egress import OutboundEgressError, assert_egress_allowed
 from app.core.rate_limit import rate_limit
+from app.core.ssrf import SSRFBlockedError
 from app.models.user import User
 from app.schemas.auth import (
     AuthConfigResponse,
     AuthTokenResponse,
     GoogleAuthRequest,
     GoogleAuthResponse,
+    LinkSafetyCheckRequest,
+    LinkSafetyCheckResponse,
     LoginRequest,
     ParentConsentActionResponse,
     ParentConsentApproveRequest,
@@ -23,6 +30,8 @@ from app.schemas.auth import (
     ParentConsentResendResponse,
     RefreshRequest,
     RegisterRequest,
+    SessionListResponse,
+    SessionRevokeResponse,
     StudentLookupResponse,
     TokenRefreshResponse,
     UserOut,
@@ -50,10 +59,16 @@ async def auth_config() -> AuthConfigResponse:
 )
 async def google_auth(
     payload: GoogleAuthRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> GoogleAuthResponse:
     """Verify Google ID token server-side and sign in or complete verified registration."""
-    return await AuthService.authenticate_google(db, payload)
+    return await AuthService.authenticate_google(
+        db,
+        payload,
+        client_ip=resolve_client_ip(request),
+        user_agent=request.headers.get("user-agent", ""),
+    )
 
 
 @router.get(
@@ -116,10 +131,16 @@ async def resend_parent_consent(
 )
 async def register(
     payload: RegisterRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> AuthTokenResponse:
     """Register an owner or student account with Argon2id password hashing."""
-    return await AuthService.register(db, payload)
+    return await AuthService.register(
+        db,
+        payload,
+        client_ip=resolve_client_ip(request),
+        user_agent=request.headers.get("user-agent", ""),
+    )
 
 
 @router.post(
@@ -129,10 +150,16 @@ async def register(
 )
 async def login(
     payload: LoginRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> AuthTokenResponse:
-    """Authenticate and return JWT access + refresh tokens."""
-    return await AuthService.login(db, payload)
+    """Authenticate and return single-device JWT access + refresh tokens."""
+    return await AuthService.login(
+        db,
+        payload,
+        client_ip=resolve_client_ip(request),
+        user_agent=request.headers.get("user-agent", ""),
+    )
 
 
 @router.post(
@@ -152,6 +179,95 @@ async def refresh(
 async def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
     """Return authenticated user profile."""
     return build_user_out(current_user)
+
+
+@router.post("/auth/logout", response_model=SessionRevokeResponse)
+async def logout_current_device(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SessionRevokeResponse:
+    """Revoke the current device session immediately on sign-out."""
+    sid = getattr(request.state, "session_id", None)
+    if not sid:
+        return SessionRevokeResponse(revoked_count=0, message="Signed out cleanly")
+    return await AuthService.revoke_session(
+        db,
+        user=current_user,
+        session_id=UUID(str(sid)),
+        client_ip=resolve_client_ip(request),
+        reason="user_logout",
+    )
+
+
+@router.get("/auth/sessions", response_model=SessionListResponse)
+async def list_login_devices(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SessionListResponse:
+    """List active and recent login devices so the user can kick unauthorized sessions."""
+    sid = getattr(request.state, "session_id", None)
+    return await AuthService.list_sessions(db, user_id=current_user.id, current_sid=sid)
+
+
+@router.post("/auth/sessions/revoke-all", response_model=SessionRevokeResponse)
+async def revoke_all_devices(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SessionRevokeResponse:
+    """Kick all active devices for the signed-in account."""
+    return await AuthService.revoke_all_sessions(
+        db, user=current_user, client_ip=resolve_client_ip(request)
+    )
+
+
+@router.post("/auth/sessions/{session_id}/revoke", response_model=SessionRevokeResponse)
+async def revoke_login_device(
+    session_id: UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SessionRevokeResponse:
+    """Kick a specific login device immediately."""
+    return await AuthService.revoke_session(
+        db,
+        user=current_user,
+        session_id=session_id,
+        client_ip=resolve_client_ip(request),
+        reason="kicked_by_user",
+    )
+
+
+@router.post("/security/link-check", response_model=LinkSafetyCheckResponse)
+async def check_external_link_safety(
+    payload: LinkSafetyCheckRequest,
+    _: User = Depends(get_current_user),
+) -> LinkSafetyCheckResponse:
+    """Verify an external URL against SSRF and egress allowlist rules."""
+    try:
+        assert_egress_allowed(payload.url, resolve_dns=True)
+        return LinkSafetyCheckResponse(
+            allowed=True,
+            ssrf_safe=True,
+            egress_allowed=True,
+            reason="Destination is verified public HTTPS on the egress allowlist",
+        )
+    except SSRFBlockedError as exc:
+        return LinkSafetyCheckResponse(
+            allowed=False,
+            ssrf_safe=False,
+            egress_allowed=False,
+            reason=str(exc),
+        )
+    except OutboundEgressError as exc:
+        return LinkSafetyCheckResponse(
+            allowed=False,
+            ssrf_safe=True,
+            egress_allowed=False,
+            reason=str(exc),
+        )
 
 
 @router.get("/students/lookup", response_model=StudentLookupResponse)

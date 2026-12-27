@@ -41,6 +41,7 @@ class TokenPayload:
     token_type: TokenKind
     jti: str
     exp: datetime
+    sid: str | None = None
 
 
 def validate_password_strength(password: str) -> None:
@@ -72,12 +73,13 @@ def _create_token(
     role: UserRole,
     token_type: TokenKind,
     expires_delta: timedelta,
+    session_id: str | None = None,
 ) -> tuple[str, str, int]:
     settings = get_settings()
     now = datetime.now(UTC)
     jti = str(uuid.uuid4())
     exp = now + expires_delta
-    payload = {
+    payload: dict[str, object] = {
         "sub": user_id,
         "role": role,
         "type": token_type,
@@ -85,6 +87,8 @@ def _create_token(
         "iat": int(now.timestamp()),
         "exp": int(exp.timestamp()),
     }
+    if session_id:
+        payload["sid"] = session_id
     encoded = jwt.encode(
         payload,
         settings.JWT_SECRET_KEY.get_secret_value(),
@@ -93,7 +97,9 @@ def _create_token(
     return encoded, jti, int(expires_delta.total_seconds())
 
 
-def create_access_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
+def create_access_token(
+    user_id: str, role: UserRole, *, session_id: str | None = None
+) -> tuple[str, str, int]:
     """Issue a short-lived JWT access token."""
     settings = get_settings()
     return _create_token(
@@ -101,10 +107,13 @@ def create_access_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
         role=role,
         token_type="access",  # noqa: S106
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        session_id=session_id,
     )
 
 
-def create_refresh_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
+def create_refresh_token(
+    user_id: str, role: UserRole, *, session_id: str | None = None
+) -> tuple[str, str, int]:
     """Issue a revocable JWT refresh token."""
     settings = get_settings()
     return _create_token(
@@ -112,6 +121,7 @@ def create_refresh_token(user_id: str, role: UserRole) -> tuple[str, str, int]:
         role=role,
         token_type="refresh",  # noqa: S106
         expires_delta=timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        session_id=session_id,
     )
 
 
@@ -141,13 +151,61 @@ def decode_token(token: str, expected_type: TokenKind) -> TokenPayload:
     if not isinstance(sub, str) or not sub or not isinstance(jti, str) or not jti:
         raise SecurityError("Malformed token subject")
 
+    sid = claims.get("sid")
     return TokenPayload(
         user_id=sub,
         role=role,
         token_type=token_type,
         jti=jti,
         exp=datetime.fromtimestamp(int(exp_ts), tz=UTC),
+        sid=str(sid) if isinstance(sid, str) and sid else None,
     )
+
+
+def mask_ip_address(ip: str | None) -> str:
+    """Partially mask IPv4/IPv6 client IP for device listings and audit logs."""
+    if not ip:
+        return "unknown"
+    clean = ip.strip()
+    if "." in clean:
+        parts = clean.split(".")
+        if len(parts) == 4:
+            return f"{parts[0]}.{parts[1]}.*.*"
+    if ":" in clean:
+        parts = clean.split(":")
+        return ":".join(parts[:3]) + "::*"
+    return clean[:8] + "***"
+
+
+def summarize_user_agent(user_agent: str | None) -> str:
+    """Derive a human-friendly device label from a raw User-Agent string."""
+    ua = (user_agent or "").lower()
+    if not ua:
+        return "Web Browser"
+    browser = "Browser"
+    if "edg/" in ua:
+        browser = "Edge"
+    elif "chrome/" in ua and "chromium" not in ua:
+        browser = "Chrome"
+    elif "firefox/" in ua:
+        browser = "Firefox"
+    elif "safari/" in ua and "chrome/" not in ua:
+        browser = "Safari"
+    elif "curl" in ua or "httpx" in ua:
+        browser = "API Client"
+
+    os_name = "Desktop"
+    if "iphone" in ua or "ipad" in ua:
+        os_name = "iOS"
+    elif "android" in ua:
+        os_name = "Android"
+    elif "mac os" in ua or "macintosh" in ua:
+        os_name = "macOS"
+    elif "windows" in ua:
+        os_name = "Windows"
+    elif "linux" in ua:
+        os_name = "Linux"
+    return f"{browser} on {os_name}"
 
 
 @dataclass(frozen=True, slots=True)

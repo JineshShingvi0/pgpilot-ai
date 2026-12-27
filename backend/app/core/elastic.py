@@ -16,10 +16,17 @@ _es_client: AsyncElasticsearch | None = None
 
 
 def init_elasticsearch() -> AsyncElasticsearch:
-    """Initialize global async Elasticsearch client."""
+    """Initialize global async Elasticsearch client (with optional mTLS certificates)."""
     global _es_client
     if _es_client is None:
         settings = get_settings()
+        tls_kwargs: dict[str, Any] = {}
+        if settings.MTLS_ENABLED:
+            if settings.MTLS_CA_CERT_PATH:
+                tls_kwargs["ca_certs"] = settings.MTLS_CA_CERT_PATH
+            if settings.MTLS_CLIENT_CERT_PATH and settings.MTLS_CLIENT_KEY_PATH:
+                tls_kwargs["client_cert"] = settings.MTLS_CLIENT_CERT_PATH
+                tls_kwargs["client_key"] = settings.MTLS_CLIENT_KEY_PATH
         _es_client = AsyncElasticsearch(
             hosts=[settings.ELASTICSEARCH_URL],
             basic_auth=(
@@ -28,6 +35,7 @@ def init_elasticsearch() -> AsyncElasticsearch:
             ),
             verify_certs=settings.ELASTICSEARCH_VERIFY_CERTS,
             request_timeout=5,
+            **tls_kwargs,
         )
     return _es_client
 

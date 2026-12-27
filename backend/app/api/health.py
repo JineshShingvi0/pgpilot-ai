@@ -32,6 +32,8 @@ async def health_check() -> HealthResponse:
         status="ok" if all_ok else "degraded",
         service="pgpilot-ai-backend",
         version=settings.APP_VERSION,
+        region=settings.APP_REGION,
+        instance_id=settings.INSTANCE_ID,
         database="connected" if pg_ok else "disconnected",
         redis="connected" if redis_ok else "disconnected",
         mongodb="connected" if mongo_ok else "disconnected",

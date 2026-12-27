@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections import deque
 from datetime import UTC, datetime
 from typing import Any
 
@@ -13,17 +14,26 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 _mongo_client: AsyncIOMotorClient | None = None
+_audit_fallback_buffer: deque[dict[str, Any]] = deque(maxlen=250)
 
 
 def init_mongo() -> AsyncIOMotorClient:
-    """Initialize global async Motor MongoDB client."""
+    """Initialize global async Motor MongoDB client (with optional mTLS certificates)."""
     global _mongo_client
     if _mongo_client is None:
         settings = get_settings()
+        tls_kwargs: dict[str, Any] = {}
+        if settings.MTLS_ENABLED:
+            tls_kwargs["tls"] = True
+            if settings.MTLS_CA_CERT_PATH:
+                tls_kwargs["tlsCAFile"] = settings.MTLS_CA_CERT_PATH
+            if settings.MTLS_CLIENT_CERT_PATH:
+                tls_kwargs["tlsCertificateKeyFile"] = settings.MTLS_CLIENT_CERT_PATH
         _mongo_client = AsyncIOMotorClient(
             settings.MONGODB_URI.get_secret_value(),
             serverSelectionTimeoutMS=3000,
             connectTimeoutMS=3000,
+            **tls_kwargs,
         )
     return _mongo_client
 
@@ -186,3 +196,51 @@ class MongoAuditRepository:
             return await cursor.to_list(length=min(limit, 100))
         except Exception:
             return []
+
+    @staticmethod
+    async def log_security_event(
+        *,
+        event_type: str,
+        severity: str = "info",
+        actor_id: str | None = None,
+        actor_role: str | None = None,
+        ip_address: str | None = None,
+        path: str | None = None,
+        outcome: str = "recorded",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        doc = {
+            "event_type": event_type,
+            "severity": severity,
+            "actor_id": actor_id,
+            "actor_role": actor_role,
+            "ip_address": ip_address,
+            "path": path,
+            "outcome": outcome,
+            "details": _sanitize_for_mongo(details or {}),
+            "recorded_at": datetime.now(UTC),
+        }
+        _audit_fallback_buffer.appendleft(doc)
+        try:
+            db = get_mongo_db()
+            await db["security_audit_logs"].insert_one(dict(doc))
+        except Exception:
+            logger.debug("MongoDB security audit write fell back to local ring buffer")
+
+    @staticmethod
+    async def list_security_events(limit: int = 50) -> list[dict[str, Any]]:
+        safe_limit = min(max(1, limit), 200)
+        try:
+            db = get_mongo_db()
+            cursor = (
+                db["security_audit_logs"]
+                .find({}, {"_id": 0})
+                .sort("recorded_at", -1)
+                .limit(safe_limit)
+            )
+            rows = await cursor.to_list(length=safe_limit)
+            if rows:
+                return rows
+        except Exception:
+            logger.debug("MongoDB audit read skipped; using local fallback ring buffer")
+        return list(_audit_fallback_buffer)[:safe_limit]

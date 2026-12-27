@@ -183,3 +183,48 @@ class StudentLookupResponse(ORMResponseModel):
     """Student lookup list wrapper."""
 
     items: list[StudentLookupItem]
+
+
+class UserSessionOut(ORMResponseModel):
+    """Visible device/session entry so users can inspect and kick out devices."""
+
+    id: UUID
+    device_name: str
+    user_agent: str
+    ip_masked: str
+    region: str
+    is_active: bool
+    is_current: bool = False
+    created_at: datetime
+    last_seen_at: datetime
+    revoked_at: datetime | None = None
+    revoked_reason: str | None = None
+
+
+class SessionListResponse(ORMResponseModel):
+    """List of active and recent login devices."""
+
+    single_device_enforced: bool = True
+    sessions: list[UserSessionOut]
+
+
+class SessionRevokeResponse(ORMResponseModel):
+    """Confirmation of kicked/revoked device session."""
+
+    revoked_count: int
+    message: str
+
+
+class LinkSafetyCheckRequest(StrictRequestModel):
+    """Validate an external URL against SSRF and egress allowlist policy."""
+
+    url: str = Field(min_length=4, max_length=2048)
+
+
+class LinkSafetyCheckResponse(ORMResponseModel):
+    """SSRF and egress validation verdict."""
+
+    allowed: bool
+    ssrf_safe: bool
+    egress_allowed: bool
+    reason: str

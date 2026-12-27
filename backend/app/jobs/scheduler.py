@@ -8,7 +8,12 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from app.core.config import get_settings
-from app.jobs.tasks import run_daily_rent_job, run_daily_risk_job, run_weekly_report_job
+from app.jobs.tasks import (
+    run_daily_rent_job,
+    run_daily_risk_job,
+    run_priority_queue_tick,
+    run_weekly_report_job,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +49,15 @@ def start_scheduler() -> None:
         run_weekly_report_job,
         trigger=CronTrigger.from_crontab(settings.WEEKLY_REPORT_CRON, timezone=tz),
         id="weekly_report_job",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    scheduler.add_job(
+        run_priority_queue_tick,
+        trigger="interval",
+        seconds=15,
+        id="priority_queue_worker",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

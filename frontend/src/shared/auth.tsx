@@ -58,6 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(hasStoredToken());
 
   const logout = useCallback(() => {
+    if (hasStoredToken()) {
+      void apiRequest("/api/auth/logout", { method: "POST" }).catch(() => {});
+    }
     clearAuthTokens();
     setUser(null);
   }, []);

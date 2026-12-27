@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.copilot import AICopilotService
 from app.core.database import get_db, get_readonly_db
 from app.core.dependencies import require_owner
+from app.core.quotas import enforce_ai_daily_quota
 from app.core.rate_limit import rate_limit
 from app.models.user import User
 from app.schemas.intelligence import AIQueryRequest, AIQueryResponse, AISuggestionsResponse
@@ -28,6 +29,7 @@ async def query_copilot(
     rw_db: AsyncSession = Depends(get_db),
 ) -> AIQueryResponse:
     """Answer owner operations question strictly from parameterized read-only SQL tools."""
+    await enforce_ai_daily_quota(owner.id)
     return await AICopilotService.query(
         ro_db=ro_db,
         rw_db=rw_db,

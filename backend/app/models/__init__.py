@@ -16,12 +16,13 @@ from app.models.platform import PlatformConfig, PlatformEarning
 from app.models.property import Bed, Property, Room
 from app.models.request import StayRequest
 from app.models.tenancy import MoveOutSettlement, Tenancy
-from app.models.user import ParentalConsent, User
+from app.models.user import ParentalConsent, User, UserSession
 
 __all__ = [
     "Base",
     "User",
     "ParentalConsent",
+    "UserSession",
     "Property",
     "Room",
     "Bed",

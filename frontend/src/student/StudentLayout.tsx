@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
-import { CreditCard, Home, LogOut, Search, ShieldCheck, Wrench } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { CreditCard, Home, Laptop, LogOut, Search, ShieldCheck, Wrench } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 
+import { CommandPalette } from "../shared/CommandPalette";
+import { SecurityDevicesDrawer } from "../shared/SecurityDevicesDrawer";
 import { useAuth } from "../shared/auth";
 
 const STUDENT_NAV = [
@@ -13,6 +15,19 @@ const STUDENT_NAV = [
 
 export function StudentLayout({ children }: { children?: ReactNode }) {
   const { user, logout } = useAuth();
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   return (
     <div className="obsidian-grid-bg min-h-screen bg-[#090A0E] text-[#F4F5F7]">
@@ -33,7 +48,27 @@ export function StudentLayout({ children }: { children?: ReactNode }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                aria-label="Open quick search"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#11131A] px-3 py-1.5 text-xs font-semibold text-[#8A909E] transition hover:border-white/20 hover:text-[#F4F5F7]"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Search</span>
+                <kbd className="hidden rounded border border-white/[0.1] bg-[#171A23] px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+                  Ctrl+K
+                </kbd>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDevicesOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#11131A] px-3 py-1.5 text-xs font-semibold text-[#8A909E] transition hover:border-[#2BE39B]/40 hover:text-[#F4F5F7]"
+              >
+                <Laptop className="h-3.5 w-3.5 text-[#2BE39B]" />
+                <span>Devices</span>
+              </button>
               {user?.is_admin && (
                 <Link
                   to="/admin"
@@ -84,6 +119,14 @@ export function StudentLayout({ children }: { children?: ReactNode }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8">{children ?? <Outlet />}</main>
+
+      <CommandPalette
+        role="student"
+        isAdmin={Boolean(user?.is_admin)}
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+      />
+      <SecurityDevicesDrawer open={devicesOpen} onClose={() => setDevicesOpen(false)} />
     </div>
   );
 }
